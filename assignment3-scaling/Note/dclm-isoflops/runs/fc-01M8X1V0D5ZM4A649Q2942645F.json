@@ -1,0 +1,91 @@
+{
+  "kind": "isoflops",
+  "compute_budget": 7200000000000000,
+  "estimated_flops": 7199920650977280,
+  "final_loss": 5.293872833251953,
+  "dataset": {
+    "dataset": "mlfoundations/dclm-baseline-1.0-parquet",
+    "revision": "817d6752765f6a41261085171dd546b104f60626",
+    "shard": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000000_processed.parquet",
+    "split_seed": 67,
+    "tokenizer_sha256": "6dfa2506c5bab5bd4e3d92ffbe7e93fb52cac673896d9f21ef057e93ae585108",
+    "token_targets": {
+      "train": 50000001,
+      "val": 262145
+    }
+  },
+  "gpu": "NVIDIA L40S",
+  "torch_version": "2.11.0+cu130",
+  "triton_version": "3.6.0",
+  "model": {
+    "vocab_size": 32000,
+    "context_length": 512,
+    "d_model": 384,
+    "d_ff": 1152,
+    "num_layers": 4,
+    "num_heads": 6,
+    "rope_theta": 10000.0,
+    "eps": 1e-05,
+    "is_causal": true
+  },
+  "parameters": 32247168,
+  "seed": 42,
+  "optimizer": {
+    "name": "FusedAdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "state_dtype": "float32",
+    "schedule": "warmup_cosine",
+    "warmup_steps": 454,
+    "final_lr_fraction": 0.1
+  },
+  "batch_size": 8,
+  "train_steps": 9085,
+  "train_tokens": 37212160,
+  "val_tokens": 262144,
+  "run_seconds": 148.92152719700002,
+  "steady_train_tokens_per_second": 254232.80505395264,
+  "peak_allocated_bytes": 768431104,
+  "peak_reserved_bytes": 868220928,
+  "history": [
+    {
+      "step": 0,
+      "val_loss": 10.38140869140625,
+      "val_seconds": 0.7604659739999988
+    },
+    {
+      "step": 10,
+      "train_loss": 10.382180213928223,
+      "train_seconds": 1.0838921559999903
+    },
+    {
+      "step": 2271,
+      "train_loss": 6.388364791870117,
+      "train_seconds": 36.530276560000004,
+      "val_loss": 5.773944854736328,
+      "val_seconds": 0.20751895200001513
+    },
+    {
+      "step": 4542,
+      "train_loss": 5.54074764251709,
+      "train_seconds": 36.72171578999996,
+      "val_loss": 5.408002853393555,
+      "val_seconds": 0.2101879929999768
+    },
+    {
+      "step": 6813,
+      "train_loss": 5.269657611846924,
+      "train_seconds": 36.35956815499998,
+      "val_loss": 5.300538063049316,
+      "val_seconds": 0.2066977579999616
+    },
+    {
+      "step": 9085,
+      "train_loss": 5.1929473876953125,
+      "train_seconds": 36.597737670000015,
+      "val_loss": 5.293872833251953,
+      "val_seconds": 0.21023202700001775
+    }
+  ],
+  "report_path": "/data/dclm-isoflops-runs/fc-01M8X1V0D5ZM4A649Q2942645F.json"
+}

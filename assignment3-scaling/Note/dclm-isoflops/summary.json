@@ -1,0 +1,62 @@
+{
+  "optima": [
+    {
+      "compute_budget": 600000000000000,
+      "width": 384,
+      "parameters": 32247168,
+      "train_tokens": 3100672,
+      "final_loss": 6.43125057220459,
+      "at_boundary": false
+    },
+    {
+      "compute_budget": 1200000000000000,
+      "width": 384,
+      "parameters": 32247168,
+      "train_tokens": 6201344,
+      "final_loss": 6.100356578826904,
+      "at_boundary": false
+    },
+    {
+      "compute_budget": 2400000000000000,
+      "width": 512,
+      "parameters": 46404096,
+      "train_tokens": 8617984,
+      "final_loss": 5.7996506690979,
+      "at_boundary": false
+    },
+    {
+      "compute_budget": 3600000000000000,
+      "width": 512,
+      "parameters": 46404096,
+      "train_tokens": 12926976,
+      "final_loss": 5.617165565490723,
+      "at_boundary": false
+    }
+  ],
+  "fits": {
+    "parameters": {
+      "k": 4002.1561335057213,
+      "exponent": 0.2625398377978049,
+      "r2_log": 0.7499999999999996,
+      "exponent_se": 0.15157743073397928
+    },
+    "train_tokens": {
+      "k": 4.174689278890841e-05,
+      "exponent": 0.737384749653286,
+      "r2_log": 0.9594355014525316,
+      "exponent_se": 0.15162095831772213
+    },
+    "final_loss": {
+      "k": 81.29955318523982,
+      "exponent": -0.07456664774760821,
+      "r2_log": 0.9998389653717425,
+      "exponent_se": 0.0009463226912587646
+    }
+  },
+  "holdout_budget": 3600000000000000,
+  "holdout_prediction": {
+    "parameters": 48578395.09807113,
+    "train_tokens": 12348220.66062698,
+    "final_loss": 5.624796697366292
+  }
+}

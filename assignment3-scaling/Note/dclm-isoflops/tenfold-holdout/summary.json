@@ -1,0 +1,78 @@
+{
+  "optima": [
+    {
+      "compute_budget": 600000000000000,
+      "width": 384,
+      "parameters": 32247168,
+      "train_tokens": 3100672,
+      "final_loss": 6.43125057220459,
+      "at_boundary": false
+    },
+    {
+      "compute_budget": 1200000000000000,
+      "width": 384,
+      "parameters": 32247168,
+      "train_tokens": 6201344,
+      "final_loss": 6.100356578826904,
+      "at_boundary": false
+    },
+    {
+      "compute_budget": 2400000000000000,
+      "width": 512,
+      "parameters": 46404096,
+      "train_tokens": 8617984,
+      "final_loss": 5.7996506690979,
+      "at_boundary": false
+    },
+    {
+      "compute_budget": 3600000000000000,
+      "width": 512,
+      "parameters": 46404096,
+      "train_tokens": 12926976,
+      "final_loss": 5.617165565490723,
+      "at_boundary": false
+    },
+    {
+      "compute_budget": 7200000000000000,
+      "width": 512,
+      "parameters": 46404096,
+      "train_tokens": 25858048,
+      "final_loss": 5.2783966064453125,
+      "at_boundary": false
+    },
+    {
+      "compute_budget": 72000000000000000,
+      "width": 768,
+      "parameters": 79829760,
+      "train_tokens": 150319104,
+      "final_loss": 4.430086135864258,
+      "at_boundary": false
+    }
+  ],
+  "fits": {
+    "parameters": {
+      "k": 66097.79488723306,
+      "exponent": 0.18154603078980228,
+      "r2_log": 0.7687077691012303,
+      "exponent_se": 0.05749448313131953
+    },
+    "train_tokens": {
+      "k": 2.5211595148314204e-06,
+      "exponent": 0.8184536679827382,
+      "r2_log": 0.9853942337906633,
+      "exponent_se": 0.05752951128566768
+    },
+    "final_loss": {
+      "k": 93.64095271042461,
+      "exponent": -0.07864533182911244,
+      "r2_log": 0.9979520912190883,
+      "exponent_se": 0.0020568979198515307
+    }
+  },
+  "holdout_budget": 72000000000000000,
+  "holdout_prediction": {
+    "parameters": 75957170.00146136,
+    "train_tokens": 157959568.48244125,
+    "final_loss": 4.422983463607745
+  }
+}
