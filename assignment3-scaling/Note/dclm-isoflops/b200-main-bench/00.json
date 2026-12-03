@@ -1,0 +1,74 @@
+{
+  "kind": "benchmark",
+  "config": {
+    "d_model": 1536,
+    "num_layers": 20,
+    "train_steps": 13,
+    "head_dim": 128,
+    "ffn_mult": 3,
+    "context_length": 512,
+    "batch_tokens": 524288,
+    "micro_batch": 64,
+    "lr": 0.0006,
+    "warmup_steps": 1,
+    "decay_frac": 0.0,
+    "min_lr_frac": 0.0,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "max_grad_norm": 1.0,
+    "scale_residual_init": true,
+    "attention_backend": "triton",
+    "compile_model": false,
+    "checkpoint_mode": "none",
+    "eval_every": 0,
+    "log_every": 10,
+    "seed": 42,
+    "allow_data_repeat": false
+  },
+  "parameters": {
+    "total": 711783936,
+    "embedding": 49152000,
+    "lm_head": 49152000,
+    "non_embedding": 613479936
+  },
+  "flops_per_token": 4070163456,
+  "dataset": {
+    "dataset": "mlfoundations/dclm-baseline-1.0-parquet",
+    "revision": "817d6752765f6a41261085171dd546b104f60626",
+    "shard": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000000_processed.parquet",
+    "split_seed": 67,
+    "tokenizer_sha256": "6dfa2506c5bab5bd4e3d92ffbe7e93fb52cac673896d9f21ef057e93ae585108",
+    "token_targets": {
+      "train": 50000001,
+      "val": 262145
+    }
+  },
+  "device": "NVIDIA B200",
+  "torch_version": "2.11.0+cu130",
+  "train_tokens": 6815744,
+  "run_seconds": 86.40655276300001,
+  "history": [
+    {
+      "step": 10,
+      "lr": 0.0006,
+      "train_loss": 8.645377159118652,
+      "grad_norm": 1.7376831769943237,
+      "tokens_per_second": 84941.6233904946
+    },
+    {
+      "step": 13,
+      "lr": 0.0006,
+      "train_loss": 7.345873832702637,
+      "grad_norm": 1.053994059562683,
+      "tokens_per_second": 163784.34749477336
+    }
+  ],
+  "timed_steps": 10,
+  "step_seconds": 3.2104183997999995,
+  "tokens_per_second": 163308.30898323463,
+  "mfu": 0.2954184494598747,
+  "peak_flops_assumed": 2250000000000000.0,
+  "peak_allocated_bytes": 60206459392,
+  "peak_reserved_bytes": 61194895360
+}

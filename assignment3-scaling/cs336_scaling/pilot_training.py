@@ -40,7 +40,12 @@ def map_tokens(path: Path, available_tokens: int, steps: int) -> np.memmap:
 
 
 def run_dclm_pilot(
-    data_dir: Path, *, width: int = 256, budget: int = 0, grid: bool = False
+    data_dir: Path,
+    *,
+    width: int = 256,
+    budget: int = 0,
+    grid: bool = False,
+    benchmark_steps: int = 0,
 ) -> dict:
     """Run the legacy pilot, a throughput check, or a fixed-compute experiment."""
     import triton
@@ -51,6 +56,8 @@ def run_dclm_pilot(
         raise ValueError(f"Model width must be a positive multiple of {HEAD_DIM}")
     if budget < 0 or (budget and not grid):
         raise ValueError("A compute budget must be positive and use the grid dataset")
+    if benchmark_steps < 0 or (benchmark_steps and (budget or not grid)):
+        raise ValueError("Custom benchmark steps require a grid benchmark")
     run_start = perf_counter()
     device = torch.device("cuda")
     torch.cuda.empty_cache()
@@ -76,7 +83,10 @@ def run_dclm_pilot(
         state_dtype=torch.float32,
     )
     params = sum(parameter.numel() for parameter in model.parameters())
-    train_steps = budget // (6 * params * TOKENS_PER_STEP) if budget else TRAIN_STEPS
+    if budget:
+        train_steps = budget // (6 * params * TOKENS_PER_STEP)
+    else:
+        train_steps = benchmark_steps or TRAIN_STEPS
     if train_steps <= TIMING_WARMUP_STEPS:
         raise ValueError(f"Budget must cover more than {TIMING_WARMUP_STEPS} steps")
     val_steps = GRID_VAL_STEPS if grid else PILOT_VAL_STEPS

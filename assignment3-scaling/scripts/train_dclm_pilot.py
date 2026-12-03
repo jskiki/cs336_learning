@@ -44,14 +44,20 @@ if modal.is_local():
     max_containers=1,
 )
 def train_pilot(
-    width: int = 256, budget: int = 0, grid: bool = False, large_grid: bool = False
+    width: int = 256,
+    budget: int = 0,
+    grid: bool = False,
+    large_grid: bool = False,
+    benchmark_steps: int = 0,
 ) -> str:
     from cs336_scaling.pilot_training import run_dclm_pilot
 
     data_dir = GRID_DATA_DIR if grid else DATA_DIR
     if large_grid:
         data_dir = LARGE_GRID_DATA_DIR
-    report = run_dclm_pilot(data_dir, width=width, budget=budget, grid=grid)
+    report = run_dclm_pilot(
+        data_dir, width=width, budget=budget, grid=grid, benchmark_steps=benchmark_steps
+    )
     call_id = modal.current_function_call_id()
     report_path = (GRID_RUNS_DIR if grid else RUNS_DIR) / f"{call_id}.json"
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -69,9 +75,15 @@ def main(
     benchmark: bool = False,
     output_dir: str = "",
     large_grid: bool = False,
+    b200: bool = False,
+    benchmark_steps: int = 0,
 ):
     if budget < 0 or (benchmark and budget):
         raise ValueError("Use either --benchmark or a positive --budget")
+    if benchmark_steps and (not benchmark or benchmark_steps <= 10):
+        raise ValueError(
+            "--benchmark-steps requires --benchmark and more than 10 steps"
+        )
     grid = benchmark or budget > 0
     if large_grid and not grid:
         raise ValueError("--large-grid requires --budget or --benchmark")
@@ -88,8 +100,13 @@ def main(
     if local_output is not None:
         local_output.mkdir(parents=True, exist_ok=True)
 
+    runner = (
+        train_pilot.with_options(gpu="B200", timeout=600 if benchmark else None)
+        if b200
+        else train_pilot
+    )
     for width in widths_to_run:
-        result = train_pilot.remote(width, budget, grid, large_grid)
+        result = runner.remote(width, budget, grid, large_grid, benchmark_steps)
         report = json.loads(result)
         if local_output is not None:
             filename = Path(report["report_path"]).name

@@ -13,16 +13,27 @@ from torch.utils.checkpoint import checkpoint
 from .layers import Embedding, Linear, RMSNorm
 from .loss import DeferredLMHead, cross_entropy
 
-_FLASH_ATTENTION_OPT: type[torch.autograd.Function] | None = None
+_FLASH_ATTENTION = None
 try:
-    from .attention import FlashAttention2TritonOpt
+    # custom_op 入口：eager 与 torch.compile 下都走同一组 Triton 内核。
+    from .attention import flash_attention
 
-    _FLASH_ATTENTION_OPT = FlashAttention2TritonOpt
+    _FLASH_ATTENTION = flash_attention
 except ImportError:
     pass
 
 
 CheckpointMode = Literal["none", "ffn", "full"]
+AttentionBackend = Literal["triton", "sdpa"]
+_ATTENTION_BACKEND: AttentionBackend = "triton"
+
+
+def set_attention_backend(backend: AttentionBackend) -> None:
+    """Choose the Triton FlashAttention-2 kernel or PyTorch SDPA for CUDA attention."""
+    global _ATTENTION_BACKEND
+    if backend not in ("triton", "sdpa"):
+        raise ValueError(f"Unsupported attention backend: {backend}")
+    _ATTENTION_BACKEND = backend
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -162,9 +173,9 @@ class _FastMultiHeadSelfAttention(nn.Module):
         q = self.rope(q, pos)
         k = self.rope(k, pos)
 
-        if _FLASH_ATTENTION_OPT is not None and q.is_cuda and self.d_k >= 16 and (self.d_k & (self.d_k - 1)) == 0:
+        if _ATTENTION_BACKEND == "triton" and _FLASH_ATTENTION is not None and q.is_cuda and self.d_k >= 16 and (self.d_k & (self.d_k - 1)) == 0:
             bh = batch_flat * self.num_heads
-            attn = _FLASH_ATTENTION_OPT.apply(
+            attn = _FLASH_ATTENTION(
                 q.reshape(bh, seq_len, self.d_k),
                 k.reshape(bh, seq_len, self.d_k),
                 v.reshape(bh, seq_len, self.d_k),

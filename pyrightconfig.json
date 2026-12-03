@@ -1,0 +1,15 @@
+{
+  "executionEnvironments": [
+    {
+      "root": "assignment2-systems",
+      "extraPaths": ["assignment2-systems/cs336-basics"]
+    },
+    {
+      "root": "assignment3-scaling",
+      "extraPaths": [
+        "assignment3-scaling",
+        "assignment3-scaling/.venv/lib/python3.12/site-packages"
+      ]
+    }
+  ]
+}

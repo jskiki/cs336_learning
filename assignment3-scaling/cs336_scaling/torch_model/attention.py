@@ -120,6 +120,8 @@ def flash_fwd_kernel(
     D: tl.constexpr, Q_TILE_SIZE: tl.constexpr, K_TILE_SIZE: tl.constexpr,
     is_causal: tl.constexpr, USE_TMA: tl.constexpr, INPUT_PRECISION: tl.constexpr,
 ):
+    # torch.compile 的 Inductor 会把 Python float 标量按 fp64 传入；显式转回 fp32，避免累加器被提升为 fp64。
+    scale_log2 = scale_log2.to(tl.float32)
     query_start = tl.program_id(0) * Q_TILE_SIZE
     # 用 int64 计算 batch 偏移，防止大 batch * 长序列场景下 32 位整型溢出。
     batch_index = tl.program_id(1).to(tl.int64)
@@ -267,6 +269,9 @@ def _flash_bwd_dq(
     is_causal: tl.constexpr, USE_TMA: tl.constexpr, INPUT_PRECISION: tl.constexpr,
 ):
     """第一遍反向：按 Q 块并行计算 dQ，各 block 独占输出行，写回无需原子操作。"""
+    # torch.compile 的 Inductor 会把 Python float 标量按 fp64 传入；显式转回 fp32，避免累加器被提升为 fp64。
+    scale = scale.to(tl.float32)
+    scale_log2 = scale_log2.to(tl.float32)
     query_start = tl.program_id(0) * Q_TILE_SIZE
     batch_index = tl.program_id(1).to(tl.int64)
     q_base = batch_index * N_QUERIES * D
@@ -354,6 +359,9 @@ def _flash_bwd_dkv(
     is_causal: tl.constexpr, USE_TMA: tl.constexpr, INPUT_PRECISION: tl.constexpr,
 ):
     """第二遍反向：按 K/V 块并行计算 dK、dV，同样无需原子操作。"""
+    # torch.compile 的 Inductor 会把 Python float 标量按 fp64 传入；显式转回 fp32，避免累加器被提升为 fp64。
+    scale = scale.to(tl.float32)
+    scale_log2 = scale_log2.to(tl.float32)
     key_start = tl.program_id(0) * K_TILE_SIZE
     batch_index = tl.program_id(1).to(tl.int64)
     q_base = batch_index * N_QUERIES * D
@@ -475,9 +483,32 @@ def _flash_bwd_dkv(
         tl.store(dv_ptr, out_dv, boundary_check=(0,))
 
 
-@once_differentiable
-def _backward_once(ctx, grad_output: Tensor) -> tuple[Tensor | None, ...]:
-    logsumexp, query, keys, values, output = ctx.saved_tensors
+def _flash_fwd_impl(query: Tensor, keys: Tensor, values: Tensor, is_causal: bool) -> tuple[Tensor, Tensor]:
+    """在真实（非 Fake）的连续张量上启动前向内核，返回 (output, logsumexp)。"""
+    batch_size, n_queries, d = query.shape
+    n_keys = keys.shape[-2]
+    output = torch.empty_like(query)
+    logsumexp = torch.empty((batch_size, n_queries), device=query.device, dtype=torch.float32)
+
+    scale_log2 = (d**-0.5) * _RCP_LN2
+    input_precision = _dot_precision(query.dtype)
+    use_tma = _can_use_tma(query, keys, values, output, d=d)
+    _ensure_tma_allocator()
+
+    grid = lambda meta: (triton.cdiv(n_queries, meta["Q_TILE_SIZE"]), batch_size)  # noqa: E731
+    with torch.cuda.device(query.device):
+        flash_fwd_kernel[grid](
+            query, keys, values, output, logsumexp,
+            *query.stride(), *keys.stride(), *values.stride(), *output.stride(), *logsumexp.stride(),
+            n_queries, n_keys, scale_log2, D=d, is_causal=is_causal, USE_TMA=use_tma, INPUT_PRECISION=input_precision,
+        )
+    return output, logsumexp
+
+
+def _flash_bwd_impl(
+    grad_output: Tensor, query: Tensor, keys: Tensor, values: Tensor, output: Tensor, logsumexp: Tensor, is_causal: bool
+) -> tuple[Tensor, Tensor, Tensor]:
+    """在真实张量上启动两遍反向内核，返回 (dQ, dK, dV)。"""
     grad_output = grad_output.contiguous()
     batch_size, n_queries, d = query.shape
     n_keys = keys.shape[1]
@@ -501,50 +532,44 @@ def _backward_once(ctx, grad_output: Tensor) -> tuple[Tensor | None, ...]:
         _flash_bwd_row_dot[(triton.cdiv(n_queries, row_dot_tile), batch_size)](output, grad_output, row_dot, n_queries, D=d, Q_TILE_SIZE=row_dot_tile, num_warps=4)
         _flash_bwd_dq[dq_grid](
             query, keys, values, grad_output, logsumexp, row_dot, grad_query,
-            n_queries, n_keys, scale, scale_log2, D=d, is_causal=ctx.is_causal, USE_TMA=use_tma, INPUT_PRECISION=input_precision,
+            n_queries, n_keys, scale, scale_log2, D=d, is_causal=is_causal, USE_TMA=use_tma, INPUT_PRECISION=input_precision,
         )
         _flash_bwd_dkv[dkv_grid](
             query, keys, values, grad_output, logsumexp, row_dot, grad_keys, grad_values,
-            n_queries, n_keys, scale, scale_log2, D=d, is_causal=ctx.is_causal, USE_TMA=use_tma, INPUT_PRECISION=input_precision,
+            n_queries, n_keys, scale, scale_log2, D=d, is_causal=is_causal, USE_TMA=use_tma, INPUT_PRECISION=input_precision,
         )
+    return grad_query, grad_keys, grad_values
 
-    return (grad_query, grad_keys, grad_values, None)[: len(ctx.needs_input_grad)]
+
+def _validate_qkv(Q: Tensor, K: Tensor, V: Tensor) -> None:
+    batch_size, n_queries, d = Q.shape
+    n_keys = K.shape[-2]
+    if K.shape != (batch_size, n_keys, d) or V.shape != K.shape:
+        raise ValueError("Q、K、V 的 batch 和特征维必须相同，K 和 V 的序列长度必须相同")
+    if n_queries == 0 or n_keys == 0 or d < 16 or triton.next_power_of_2(d) != d:
+        raise ValueError("序列不能为空，特征维必须是不小于 16 的 2 的幂")
+    if not Q.is_cuda or Q.device != K.device or Q.device != V.device:
+        raise ValueError("Q、K、V 必须位于同一 CUDA 设备")
+    if Q.dtype != K.dtype or Q.dtype != V.dtype or Q.dtype not in (torch.float16, torch.bfloat16, torch.float32):
+        raise ValueError("Q、K、V 必须具有相同的 FP16、BF16 或 FP32 dtype")
+
+
+@once_differentiable
+def _backward_once(ctx, grad_output: Tensor) -> tuple[Tensor | None, ...]:
+    logsumexp, query, keys, values, output = ctx.saved_tensors
+    grads = _flash_bwd_impl(grad_output, query, keys, values, output, logsumexp, ctx.is_causal)
+    return (*grads, None)[: len(ctx.needs_input_grad)]
 
 
 class FlashAttention2Triton(torch.autograd.Function):
-    """通过 .apply(Q, K, V, is_causal) 接收 (batch, sequence, d) 的 CUDA 张量。"""
+    """通过 .apply(Q, K, V, is_causal) 接收 (batch, sequence, d) 的 CUDA 张量（eager 用法）。"""
 
     @staticmethod
     def forward(ctx, Q: Tensor, K: Tensor, V: Tensor, is_causal: bool = False) -> Tensor:
-        batch_size, n_queries, d = Q.shape
-        n_keys = K.shape[-2]
-        if K.shape != (batch_size, n_keys, d) or V.shape != K.shape:
-            raise ValueError("Q、K、V 的 batch 和特征维必须相同，K 和 V 的序列长度必须相同")
-        if n_queries == 0 or n_keys == 0 or d < 16 or triton.next_power_of_2(d) != d:
-            raise ValueError("序列不能为空，特征维必须是不小于 16 的 2 的幂")
-        if not Q.is_cuda or Q.device != K.device or Q.device != V.device:
-            raise ValueError("Q、K、V 必须位于同一 CUDA 设备")
-        if Q.dtype != K.dtype or Q.dtype != V.dtype or Q.dtype not in (torch.float16, torch.bfloat16, torch.float32):
-            raise ValueError("Q、K、V 必须具有相同的 FP16、BF16 或 FP32 dtype")
-
+        _validate_qkv(Q, K, V)
         # 保证连续布局，同时满足 block_ptr 的 order=(1, 0) 与 TMA 2D 描述符步长要求。
         query, keys, values = Q.contiguous(), K.contiguous(), V.contiguous()
-        output = torch.empty_like(query)
-        logsumexp = torch.empty((batch_size, n_queries), device=Q.device, dtype=torch.float32)
-
-        scale_log2 = (d**-0.5) * _RCP_LN2
-        input_precision = _dot_precision(query.dtype)
-        use_tma = _can_use_tma(query, keys, values, output, d=d)
-        _ensure_tma_allocator()
-
-        grid = lambda meta: (triton.cdiv(n_queries, meta["Q_TILE_SIZE"]), batch_size)  # noqa: E731
-        with torch.cuda.device(Q.device):
-            flash_fwd_kernel[grid](
-                query, keys, values, output, logsumexp,
-                *query.stride(), *keys.stride(), *values.stride(), *output.stride(), *logsumexp.stride(),
-                n_queries, n_keys, scale_log2, D=d, is_causal=is_causal, USE_TMA=use_tma, INPUT_PRECISION=input_precision,
-            )
-
+        output, logsumexp = _flash_fwd_impl(query, keys, values, is_causal)
         ctx.save_for_backward(logsumexp, query, keys, values, output)
         ctx.is_causal = is_causal
         return output
@@ -556,3 +581,52 @@ class FlashAttention2Triton(torch.autograd.Function):
 
 
 FlashAttention2TritonOpt = FlashAttention2Triton
+
+
+# torch.compile 友好的入口：以 custom_op 注册为不透明算子。
+# Inductor 不会深入重编译内部的 Triton 内核，而是在运行时用真实张量调用，
+# 因此 data_ptr 对齐检查、autotune 和标量类型都与 eager 完全一致，也不会断图。
+@torch.library.custom_op("cs336::flash_attn_fwd", mutates_args=())
+def _flash_attn_fwd_op(query: Tensor, keys: Tensor, values: Tensor, is_causal: bool) -> tuple[Tensor, Tensor]:
+    return _flash_fwd_impl(query, keys, values, is_causal)
+
+
+@_flash_attn_fwd_op.register_fake
+def _(query: Tensor, keys: Tensor, values: Tensor, is_causal: bool) -> tuple[Tensor, Tensor]:
+    batch_size, n_queries, _ = query.shape
+    return torch.empty_like(query), query.new_empty((batch_size, n_queries), dtype=torch.float32)
+
+
+@torch.library.custom_op("cs336::flash_attn_bwd", mutates_args=())
+def _flash_attn_bwd_op(
+    grad_output: Tensor, query: Tensor, keys: Tensor, values: Tensor, output: Tensor, logsumexp: Tensor, is_causal: bool
+) -> tuple[Tensor, Tensor, Tensor]:
+    return _flash_bwd_impl(grad_output, query, keys, values, output, logsumexp, is_causal)
+
+
+@_flash_attn_bwd_op.register_fake
+def _(grad_output, query, keys, values, output, logsumexp, is_causal):
+    return torch.empty_like(query), torch.empty_like(keys), torch.empty_like(values)
+
+
+def _flash_attn_setup_context(ctx, inputs, output) -> None:
+    query, keys, values, is_causal = inputs
+    out, logsumexp = output
+    ctx.save_for_backward(query, keys, values, out, logsumexp)
+    ctx.is_causal = is_causal
+
+
+def _flash_attn_backward(ctx, grad_output: Tensor, grad_logsumexp: Tensor):
+    query, keys, values, out, logsumexp = ctx.saved_tensors
+    grad_query, grad_keys, grad_values = _flash_attn_bwd_op(grad_output.contiguous(), query, keys, values, out, logsumexp, ctx.is_causal)
+    return grad_query, grad_keys, grad_values, None
+
+
+_flash_attn_fwd_op.register_autograd(_flash_attn_backward, setup_context=_flash_attn_setup_context)
+
+
+def flash_attention(Q: Tensor, K: Tensor, V: Tensor, is_causal: bool = False) -> Tensor:
+    """可被 torch.compile 整图捕获的 FlashAttention-2 入口，输入为 (batch, sequence, d)。"""
+    _validate_qkv(Q, K, V)
+    output, _ = _flash_attn_fwd_op(Q.contiguous(), K.contiguous(), V.contiguous(), is_causal)
+    return output
