@@ -51,7 +51,7 @@ class RunConfig:
     beta2: float = 0.95
     max_grad_norm: float = 1.0
     scale_residual_init: bool = True
-    attention_backend: str = "triton"
+    attention_backend: str = "sdpa"
     compile_model: bool = False
     checkpoint_mode: str = "none"
     eval_every: int = 0

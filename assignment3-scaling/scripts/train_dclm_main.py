@@ -91,7 +91,7 @@ def parse_shapes(shapes: str) -> list[tuple[int, int]]:
 def main(
     shapes: str = "1536x20",
     micro_batches: str = "64",
-    attention: str = "triton",
+    attention: str = "sdpa",
     compile_options: str = "0",
     head_dim: int = 128,
     batch_tokens: int = 2**19,
