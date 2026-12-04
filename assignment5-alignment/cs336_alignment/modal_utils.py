@@ -21,13 +21,18 @@ def modal_main(*argv: str) -> None:
 
 from __future__ import annotations
 
+import os
 import shlex
 import subprocess
+
+# The locked modal client (1.4.2, pinned alongside vllm 0.19.1) predates the
+# account's default image builder 2026.10; pin the newest version it supports.
+os.environ.setdefault("MODAL_IMAGE_BUILDER_VERSION", "2025.06")
 
 import modal
 
 
-SUNET_ID = "TODO"  # NOTE: modal_utils.py should remain unchanged other than adding your SUNET_ID.
+SUNET_ID = "jskiki"  # NOTE: modal_utils.py should remain unchanged other than adding your SUNET_ID.
 if SUNET_ID == "TODO":
     raise ValueError("Please set SUNET_ID in cs336_alignment/modal_utils.py before running Modal jobs.")
 
@@ -55,8 +60,14 @@ image = (
     .add_local_file("pyproject.toml", f"{REMOTE_ROOT}/pyproject.toml")
     .add_local_file("uv.lock", f"{REMOTE_ROOT}/uv.lock")
 )
-image = image.add_local_file("AGENTS.md", f"{REMOTE_ROOT}/AGENTS.md")
-image = image.add_local_file("CLAUDE.md", f"{REMOTE_ROOT}/CLAUDE.md")
+
+# Persistent volumes: HF cache (so OLMo weights download once) and run outputs.
+hf_cache_volume = modal.Volume.from_name(f"cs336-a5-hf-cache-{SUNET_ID}", create_if_missing=True)
+outputs_volume = modal.Volume.from_name(f"cs336-a5-outputs-{SUNET_ID}", create_if_missing=True)
+VOLUME_MOUNTS = {
+    "/root/.cache/huggingface": hf_cache_volume,
+    f"{REMOTE_ROOT}/outputs": outputs_volume,
+}
 
 
 def quote_command(command: list[str]) -> str:
@@ -69,6 +80,7 @@ def quote_command(command: list[str]) -> str:
     timeout=RUN_TIMEOUT_SECONDS,
     max_containers=MAX_CONTAINERS,
     secrets=[wandb_secret],
+    volumes=VOLUME_MOUNTS,
 )
 def run_command(command: list[str]) -> str:
     command_str = quote_command(command)
