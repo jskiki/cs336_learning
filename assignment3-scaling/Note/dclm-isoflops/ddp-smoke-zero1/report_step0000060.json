@@ -1,0 +1,120 @@
+{
+  "kind": "train",
+  "config": {
+    "d_model": 768,
+    "num_layers": 12,
+    "train_steps": 60,
+    "head_dim": 128,
+    "ffn_mult": 3,
+    "context_length": 512,
+    "batch_tokens": 524288,
+    "micro_batch": 128,
+    "lr": 0.0006,
+    "warmup_steps": 10,
+    "decay_frac": 0.2,
+    "min_lr_frac": 0.0,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "max_grad_norm": 1.0,
+    "scale_residual_init": true,
+    "attention_backend": "sdpa",
+    "compile_model": true,
+    "checkpoint_mode": "none",
+    "parallel": "zero1",
+    "eval_every": 30,
+    "log_every": 10,
+    "seed": 42,
+    "allow_data_repeat": false
+  },
+  "world_size": 2,
+  "parameters": {
+    "total": 141183744,
+    "embedding": 24576000,
+    "lm_head": 24576000,
+    "non_embedding": 92031744
+  },
+  "flops_per_token": 727958016,
+  "dataset": {
+    "dataset": "mlfoundations/dclm-baseline-1.0-parquet",
+    "revision": "817d6752765f6a41261085171dd546b104f60626",
+    "directory": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10",
+    "split_seed": 67,
+    "tokenizer_sha256": "6dfa2506c5bab5bd4e3d92ffbe7e93fb52cac673896d9f21ef057e93ae585108"
+  },
+  "device": "NVIDIA B200",
+  "torch_version": "2.11.0+cu130",
+  "finished": true,
+  "step": 60,
+  "resumed_from": {
+    "step": 51,
+    "changed_fields": [],
+    "previous_world_size": 2,
+    "world_size": 2
+  },
+  "train_tokens": 31457280,
+  "train_seconds": 113.09683304799998,
+  "run_seconds": 57.04619869300001,
+  "history": [
+    {
+      "step": 0,
+      "val_loss": 10.396000091846172
+    },
+    {
+      "step": 10,
+      "lr": 0.0006,
+      "train_loss": 9.46146297454834,
+      "grad_norm": 2.132274627685547,
+      "tokens_per_second": 113655.21536520067
+    },
+    {
+      "step": 20,
+      "lr": 0.0006,
+      "train_loss": 7.563606262207031,
+      "grad_norm": 2.433659076690674,
+      "tokens_per_second": 1853917.6446237755
+    },
+    {
+      "step": 30,
+      "lr": 0.0006,
+      "train_loss": 7.119861602783203,
+      "grad_norm": 0.6465827226638794,
+      "tokens_per_second": 1846995.9000152573,
+      "val_loss": 7.060900981609638
+    },
+    {
+      "step": 40,
+      "lr": 0.0006,
+      "train_loss": 6.943088054656982,
+      "grad_norm": 0.8014804720878601,
+      "tokens_per_second": 1840484.0824743053
+    },
+    {
+      "step": 50,
+      "lr": 0.0005,
+      "train_loss": 6.747951030731201,
+      "grad_norm": 0.41842883825302124,
+      "tokens_per_second": 1112471.7232014518
+    },
+    {
+      "step": 51,
+      "event": "resumed",
+      "changed_fields": [],
+      "previous_world_size": 2,
+      "world_size": 2
+    },
+    {
+      "step": 60,
+      "lr": 0.0,
+      "train_loss": 6.61435604095459,
+      "grad_norm": 0.18635568022727966,
+      "tokens_per_second": 100625.18035161821,
+      "val_loss": 6.587282499900231
+    }
+  ],
+  "peak_allocated_bytes": 26739823104,
+  "peak_reserved_bytes": 27455913984,
+  "final_val_loss": 6.587282499900231,
+  "data": "main",
+  "function_call_id": "fc-01M8XK1N9PZ50ZBHZVP3SZ16HX"
+}

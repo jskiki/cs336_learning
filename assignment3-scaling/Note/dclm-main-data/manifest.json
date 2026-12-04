@@ -1,0 +1,2537 @@
+{
+  "source": {
+    "dataset": "mlfoundations/dclm-baseline-1.0-parquet",
+    "revision": "817d6752765f6a41261085171dd546b104f60626",
+    "directory": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10",
+    "split_seed": 67,
+    "tokenizer_sha256": "6dfa2506c5bab5bd4e3d92ffbe7e93fb52cac673896d9f21ef057e93ae585108"
+  },
+  "dtype": "uint16-le",
+  "vocab_size": 32000,
+  "eos_token_id": 256,
+  "documents": {
+    "train": 29472510,
+    "val": 222
+  },
+  "tokens": {
+    "train": 40017235689,
+    "val": 266407
+  },
+  "validation": {
+    "copied_from": "/data/dclm-isoflops-v1",
+    "sha256": "7a1736e544c623d218b4f501d48f922e60eef449dca6912c98f1600b97410412"
+  },
+  "train_shards": [
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000000_processed.parquet",
+      "documents": 54894,
+      "dropped_for_validation": 6106,
+      "special_strings_removed": 0,
+      "tokens": 71747397,
+      "sha256": "bb12ebffe4e99c3a9f56d463eda76fbfe0bd73dba36b8d7eb14df30628793a73",
+      "path": "train/shard_00000.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000001_processed.parquet",
+      "documents": 90301,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 122939571,
+      "sha256": "7bcf03cb4dbc58c1c805f9af190af87a24c68008aa190dadc7883d44bbe93bd0",
+      "path": "train/shard_00001.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000002_processed.parquet",
+      "documents": 92902,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 131462264,
+      "sha256": "00deda5f5fe02a769fe6d8b82b7e8d46ded492a14b44690b08c8891ae48b726b",
+      "path": "train/shard_00002.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000003_processed.parquet",
+      "documents": 98889,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 133193945,
+      "sha256": "4cb3cfd6e1468ec448b09e6ad5f88025f47696286073463dc8f7d4660b39c380",
+      "path": "train/shard_00003.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000004_processed.parquet",
+      "documents": 88509,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 117581799,
+      "sha256": "91305528cd5f3446fb31b35c1e9291a78aff3db7d972b271ec5cffc71258d1f4",
+      "path": "train/shard_00004.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000005_processed.parquet",
+      "documents": 85468,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 2,
+      "tokens": 106734712,
+      "sha256": "17d1473ea9f0dc6730d495446988dc79eeaed8b9323ed7a7894914b4213b5fbc",
+      "path": "train/shard_00005.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000006_processed.parquet",
+      "documents": 95952,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 118951276,
+      "sha256": "4b329a1a18f43c045c850e6eefce8ec0226923ca87bef2ed2a49ae9ff010948e",
+      "path": "train/shard_00006.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000007_processed.parquet",
+      "documents": 85384,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 109652815,
+      "sha256": "0c6363a93cffa998f935c9d1cb229000dab484ed798ed6a88e96734eb776906a",
+      "path": "train/shard_00007.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000008_processed.parquet",
+      "documents": 105479,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 143006530,
+      "sha256": "9b7be9de586c9cc49b1580a7604b2d59a21e4dc39bef89fda5e304c94c21bb49",
+      "path": "train/shard_00008.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000009_processed.parquet",
+      "documents": 77316,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 103169324,
+      "sha256": "01b985ab05f44c40b87b8db857421eecbba7b5afc22f1dd894103b873ffe0cd3",
+      "path": "train/shard_00009.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000010_processed.parquet",
+      "documents": 84302,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 109354847,
+      "sha256": "bb187ff04712f8b03418cc6ad7b0c6c7d38ab59cd18bb9679fb3372e20a5a776",
+      "path": "train/shard_00010.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000011_processed.parquet",
+      "documents": 100020,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 143973040,
+      "sha256": "026da9e15ace08eb655be68a64d333de743edea61d6bb259ad350bf5f5eb00ef",
+      "path": "train/shard_00011.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000012_processed.parquet",
+      "documents": 89134,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 118240509,
+      "sha256": "01b8e3f91314c978faefb01bde6f05d75b65b9273604c972cada3adb029c9e11",
+      "path": "train/shard_00012.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000013_processed.parquet",
+      "documents": 92212,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 116421613,
+      "sha256": "c634d9d70c29626fc865b249ce23a905748adcf51fbbbba2eb3b54cfab28638f",
+      "path": "train/shard_00013.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000014_processed.parquet",
+      "documents": 92065,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 122396739,
+      "sha256": "e3d9fff661d0384dc5ea6961ec595597d93b396bf3f19087670402e9bed4dc87",
+      "path": "train/shard_00014.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000015_processed.parquet",
+      "documents": 86683,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 115617444,
+      "sha256": "a839a24d0a945b1fa6c119625468aed22eb1a0fe3c4d9946e9aecf23edafebf5",
+      "path": "train/shard_00015.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000016_processed.parquet",
+      "documents": 57698,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 73040712,
+      "sha256": "39b11d2abf9314ec1ccfa677901d842bd51918e9f5bdda0c0b54e967b5b64e3f",
+      "path": "train/shard_00016.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000017_processed.parquet",
+      "documents": 87034,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 112730355,
+      "sha256": "13083c23b39a3efb838f292d8dd69d442eee40f9ab3beae2168e53e1457c5123",
+      "path": "train/shard_00017.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000018_processed.parquet",
+      "documents": 95163,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 119084009,
+      "sha256": "63c85a1e64af6a3307f4799415ae18f710621b752c026001c35f691133e3b44f",
+      "path": "train/shard_00018.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000019_processed.parquet",
+      "documents": 84709,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 2,
+      "tokens": 110384035,
+      "sha256": "34de9da6c2ff7fccf63981141b4f7ac04c132d17e8f02da1925025ed1f75ac3f",
+      "path": "train/shard_00019.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000020_processed.parquet",
+      "documents": 115591,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 159458960,
+      "sha256": "08fe7ae24ae896fe77db7a7ea00de9195c76af52342d865f8c9ed7bdb0a1fc92",
+      "path": "train/shard_00020.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000021_processed.parquet",
+      "documents": 96945,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121489636,
+      "sha256": "d0255d24ba1a8e01e8091ffe37b4352c6030c63e90a6a5d8678473e4ccd19ba8",
+      "path": "train/shard_00021.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000022_processed.parquet",
+      "documents": 86340,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 111869135,
+      "sha256": "9ca45a14ac720dbf6b8a8ab143c774ceeb85cb97d5d49d0d4727e8e6c955dda3",
+      "path": "train/shard_00022.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000023_processed.parquet",
+      "documents": 97472,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 131990346,
+      "sha256": "d3c5d358e7ad28770638618c49fc3f58d42a6a22e19d939fbd729b9b1ea50528",
+      "path": "train/shard_00023.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000024_processed.parquet",
+      "documents": 112797,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 157102952,
+      "sha256": "8ecdc13ca5c9058503c8b919c717435eade89a29e5ab0b0ec0592a6f51a3899a",
+      "path": "train/shard_00024.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000025_processed.parquet",
+      "documents": 85939,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 115487909,
+      "sha256": "d1cd21b83aefa0aa6f6f77898d13a6f8ff55e1d54f3b931638be77dc1ccf43c5",
+      "path": "train/shard_00025.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000026_processed.parquet",
+      "documents": 85544,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 2,
+      "tokens": 108604934,
+      "sha256": "b8b1b98dde3115ed7d9019c1be1dbaec83dbd3c834f2e978879ccf48291714db",
+      "path": "train/shard_00026.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000027_processed.parquet",
+      "documents": 97011,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 137654977,
+      "sha256": "f8fa0aaf63abe16660cc8ef8551276ba527638e498e8c6f30d2bf5b94d95079b",
+      "path": "train/shard_00027.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000028_processed.parquet",
+      "documents": 85767,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 106958558,
+      "sha256": "a52eb46a411401e05ca819347d6ee5f8dbbb8b9679d7bc1610580031ec3afd79",
+      "path": "train/shard_00028.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000029_processed.parquet",
+      "documents": 97156,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 130471255,
+      "sha256": "56cbf3c915a74b7b1a78d130b7c6c7d5cf26bfd71810bf9cd41eb42483313bcd",
+      "path": "train/shard_00029.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000030_processed.parquet",
+      "documents": 102692,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 146916868,
+      "sha256": "eb70ea7519a423e0dcb0b4ec6ba85860282608f8aa0ccc583bf1f4617c606029",
+      "path": "train/shard_00030.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000031_processed.parquet",
+      "documents": 84902,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 106307854,
+      "sha256": "c35fbc917b592c86b8a458335ee45355b9659f43b342f0fea478216d50010046",
+      "path": "train/shard_00031.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000032_processed.parquet",
+      "documents": 101242,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 141948664,
+      "sha256": "11ff80fe4ef9cf54b9d1ac4ebd4e17967e8b1bf442197cf7f0bd799ca73ee47a",
+      "path": "train/shard_00032.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000033_processed.parquet",
+      "documents": 104378,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 141581071,
+      "sha256": "9791cf131357b3d97e8000b680e57aa0bb70cf7b17931b1408e44b75f82ddbc6",
+      "path": "train/shard_00033.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000034_processed.parquet",
+      "documents": 102665,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 144873639,
+      "sha256": "fd10b740d9d62424385d89503224efa8a9202a6429bf6e0cf469571a6c810a53",
+      "path": "train/shard_00034.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000035_processed.parquet",
+      "documents": 89924,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 117937535,
+      "sha256": "4e27620b76ea783f2cf0b1531ca4cc1f57f410bd9d107b2fd47e8080846853ea",
+      "path": "train/shard_00035.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000036_processed.parquet",
+      "documents": 94801,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 118614337,
+      "sha256": "38fa12ce3c81ea2a553151cd2d4b18404fcb5a41100fb758904aa82105d9f63e",
+      "path": "train/shard_00036.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000037_processed.parquet",
+      "documents": 90912,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 120610175,
+      "sha256": "2519b21e2e52d429d66dd1e3742a6a5422bfe0b935931e38b95a00786df87acd",
+      "path": "train/shard_00037.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000038_processed.parquet",
+      "documents": 92901,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 120971195,
+      "sha256": "c6b2e31ba581a1ac9d0d82158e6b5d34421cff256413afd130673b2644e56956",
+      "path": "train/shard_00038.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000039_processed.parquet",
+      "documents": 99269,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 136869225,
+      "sha256": "43739d7c281c54d07cd0f400d475cc41fc37f51620e42e336307dc527dab61af",
+      "path": "train/shard_00039.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000040_processed.parquet",
+      "documents": 97600,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 124738488,
+      "sha256": "cf88c09e29c48be2594bf1635f7ec81258f10296713856603fb2861647ae32b4",
+      "path": "train/shard_00040.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000041_processed.parquet",
+      "documents": 84765,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 106306141,
+      "sha256": "8f892f871147d537603a78430bbfac9906e7651621db69041ca2f4123d78180b",
+      "path": "train/shard_00041.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000042_processed.parquet",
+      "documents": 93297,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 121978131,
+      "sha256": "53a28cd19299ae0bf5d2fa2cb9aa9f9e8f7ff23172c7139b650e442215e5bc34",
+      "path": "train/shard_00042.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000043_processed.parquet",
+      "documents": 96561,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 123862962,
+      "sha256": "1ae5a204fb91090b1ef52a7118eb454d200b74f00e8bd220b1d39c73527d58c9",
+      "path": "train/shard_00043.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000044_processed.parquet",
+      "documents": 86416,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 114079377,
+      "sha256": "d4e69564ddbeb30703ba9fbd8c6154a7b7fe051c84504237f6a40fc66e5046ae",
+      "path": "train/shard_00044.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000045_processed.parquet",
+      "documents": 86005,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 2,
+      "tokens": 111582666,
+      "sha256": "f8cf642d54b0dd150f24777c992962dba809ba5452c2df071102d4a2fd028676",
+      "path": "train/shard_00045.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000046_processed.parquet",
+      "documents": 81677,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 105589946,
+      "sha256": "342b187b433d8ca0636547a0a2526b0cdcb64e21e512192717356c7b43399845",
+      "path": "train/shard_00046.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000047_processed.parquet",
+      "documents": 87574,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 2,
+      "tokens": 114269310,
+      "sha256": "a7acef78cf97b1c1973823fbff893bc4bcedc593dd9ab6d5a2e1dffa0cc45513",
+      "path": "train/shard_00047.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000048_processed.parquet",
+      "documents": 97513,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 123802279,
+      "sha256": "4c20454fb78e1a1c73e7dfa3bafc7337535df6a6ff6c3fd4a05019a8c1239de7",
+      "path": "train/shard_00048.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000049_processed.parquet",
+      "documents": 91513,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 117688652,
+      "sha256": "8c14255b333c841739c0fbe2fae9447f2909c836fe05e5b5dbf721ef4c9d9820",
+      "path": "train/shard_00049.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000050_processed.parquet",
+      "documents": 92248,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 123318370,
+      "sha256": "35db6e5c7107008988d41d72fbc07d660e5272f564bc7d75a183ce3752c498b5",
+      "path": "train/shard_00050.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000051_processed.parquet",
+      "documents": 97394,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 122009062,
+      "sha256": "6ee84791eb852dfc581588aef165eb04036b4367eccb31bef23b49ffeb98aada",
+      "path": "train/shard_00051.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000052_processed.parquet",
+      "documents": 113088,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 156380800,
+      "sha256": "4a157e85b6410a0e4f28e84ee08eef2d31657840642d4d256b2e6c7f47d26107",
+      "path": "train/shard_00052.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000053_processed.parquet",
+      "documents": 87557,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 114692214,
+      "sha256": "787dfc377cdd3c5fb16b5ee5b88088123f22329af2b0d6f78fcd5b399fc8725c",
+      "path": "train/shard_00053.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000054_processed.parquet",
+      "documents": 114900,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 160204811,
+      "sha256": "10a27bdc110920039ac58f287864255ec6d65d78a3bc2bf0909add717837057a",
+      "path": "train/shard_00054.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000055_processed.parquet",
+      "documents": 108305,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 149036725,
+      "sha256": "aa80ae1904bc42ab1d1a524e7a147cbb1de8800dd9715db2b959788d94e94077",
+      "path": "train/shard_00055.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000056_processed.parquet",
+      "documents": 86263,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 111766941,
+      "sha256": "d83b09c632198dc50d0177919fcbbc48302763f980565828903bdde92c54ea83",
+      "path": "train/shard_00056.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000057_processed.parquet",
+      "documents": 95701,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 136227927,
+      "sha256": "e5ad55e34b2e1af61caf477e9c9ee3a7287fb5f1551e86ce38569c49204cfc9b",
+      "path": "train/shard_00057.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000058_processed.parquet",
+      "documents": 83326,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 4,
+      "tokens": 104971349,
+      "sha256": "2fbd88b2bfbc951d346ad05158f72074f87aff1956ec445e20b87235affbb5e5",
+      "path": "train/shard_00058.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000059_processed.parquet",
+      "documents": 110182,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 150682904,
+      "sha256": "4de952aade2222ad7783c0ec67bfca66fbe8f6846d64efaa83194f9391d4dff9",
+      "path": "train/shard_00059.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000060_processed.parquet",
+      "documents": 98076,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 133444834,
+      "sha256": "b1e7ecefa867071588a21eab451cace6780c5a441c4a1fd9976731c9d85fd289",
+      "path": "train/shard_00060.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000061_processed.parquet",
+      "documents": 105196,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 147074703,
+      "sha256": "7fa81ba33c95e16035bf180c7fe618cfdd1be07958218612934fbaf73c245d36",
+      "path": "train/shard_00061.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000062_processed.parquet",
+      "documents": 78933,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 100836484,
+      "sha256": "8cb026234a6373753be806cf0a646e183a798f1bfd25afd75b7bddad5e12ea5f",
+      "path": "train/shard_00062.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000063_processed.parquet",
+      "documents": 85934,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 109132477,
+      "sha256": "e05afc653028e22c29670e359a57b07a9d61e26acea229476e078a5b121643e3",
+      "path": "train/shard_00063.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000064_processed.parquet",
+      "documents": 97274,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 118888926,
+      "sha256": "df474ee7389a4b0f5a30fc7c789ea455d72feab8910a8301161b74846c661d5a",
+      "path": "train/shard_00064.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000065_processed.parquet",
+      "documents": 105114,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 146220760,
+      "sha256": "cbb4c981e3d36844c37dcf580d712e3cf3ad0541d907ce9ce8c6988bbaa13daa",
+      "path": "train/shard_00065.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000066_processed.parquet",
+      "documents": 96422,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 129646397,
+      "sha256": "e3b51724e3662ca04dd14bd64281239150cbf96732be32ee554bcc860fc4bbb9",
+      "path": "train/shard_00066.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000067_processed.parquet",
+      "documents": 109440,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 140605261,
+      "sha256": "23121bc5c02f5d9ef2ec9b2e6ee3d1f09bb8e6c67ba449df8b429afe8d846ca3",
+      "path": "train/shard_00067.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000068_processed.parquet",
+      "documents": 108032,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 145455807,
+      "sha256": "e51f32d7576e5ec271a5e8f0e5428ed7e4d104aaca38bcc8e75e7f1062a8c1e9",
+      "path": "train/shard_00068.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000069_processed.parquet",
+      "documents": 99508,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 136410907,
+      "sha256": "8fc4093ef1fb4e7c5d1871bbaa940c5bca3eb05376acf30d553f4279384b6fc3",
+      "path": "train/shard_00069.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000070_processed.parquet",
+      "documents": 94278,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 119000382,
+      "sha256": "97ce6f68bf38c1cd94acb1bf411efe8e57a8ceeb2f8f3f56ff019e69e5582e09",
+      "path": "train/shard_00070.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000071_processed.parquet",
+      "documents": 94536,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 126137470,
+      "sha256": "dd3a1f67ab7bc85f2a032125a5773089d53ef5c1b602c97c8755cc117d223d70",
+      "path": "train/shard_00071.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000072_processed.parquet",
+      "documents": 92557,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121387685,
+      "sha256": "cc08e1a03041471b81aa994b8a7b819b8c4925fc2400fda9dff32423e95a2334",
+      "path": "train/shard_00072.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000073_processed.parquet",
+      "documents": 90464,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 3,
+      "tokens": 118225020,
+      "sha256": "cc1033b672d89b845843c529a406560aa1395371674280e75a3f5e0eb80a1ed7",
+      "path": "train/shard_00073.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000074_processed.parquet",
+      "documents": 96516,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 120974679,
+      "sha256": "38eb2be60df9522fce2be154d281a6edc5352a75d9c5472ef9a19dc131fe5226",
+      "path": "train/shard_00074.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000075_processed.parquet",
+      "documents": 85340,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 5,
+      "tokens": 106684775,
+      "sha256": "ccb2b792bf11088b15c9aee75acfedf80b3a606c572e6e8a53b2f55efcbf3dbb",
+      "path": "train/shard_00075.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000076_processed.parquet",
+      "documents": 90998,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 120325118,
+      "sha256": "c657caf13c3184d24d389fef7c723ea36f1c1ae03b4e30749e37bc0ef6db856f",
+      "path": "train/shard_00076.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000077_processed.parquet",
+      "documents": 100843,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 139015011,
+      "sha256": "6201fea63f166058e426723b8a12098e4f9d9667053b19638d6c9788a423c2fe",
+      "path": "train/shard_00077.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000078_processed.parquet",
+      "documents": 111733,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 154748843,
+      "sha256": "7822a298f36984521d2fc0906e9e9da9b30c74fd66eaf1f8d5be1fa764a2b6c1",
+      "path": "train/shard_00078.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000079_processed.parquet",
+      "documents": 112175,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 153044693,
+      "sha256": "4302c28849c00f2da5a6077e08629f4de75978acb81477f20701a5eda0918535",
+      "path": "train/shard_00079.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000080_processed.parquet",
+      "documents": 93872,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121571495,
+      "sha256": "9c7f0a3d455f5caee615d380d7a60700bff1b44b0d0a885efb5c13684a75fadd",
+      "path": "train/shard_00080.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000081_processed.parquet",
+      "documents": 95791,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121212858,
+      "sha256": "e01706f81fe813296b019a0370a44ea650b265868d35ae361cbaf1b2afff5989",
+      "path": "train/shard_00081.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000082_processed.parquet",
+      "documents": 92923,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 122379659,
+      "sha256": "3df346162e664ed28509ff5c1decbcc622ad36995b45e27dffe5667d7cda39dc",
+      "path": "train/shard_00082.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000083_processed.parquet",
+      "documents": 111023,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 154645884,
+      "sha256": "9fe77672b64798e547729993c95179b825de638aa0437e88c2184acb0a8724e3",
+      "path": "train/shard_00083.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000084_processed.parquet",
+      "documents": 104792,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 131607352,
+      "sha256": "839a7bc94cb05d0a4837b4d2e25c3d41dacdc01822f6290bed83963bdec3697a",
+      "path": "train/shard_00084.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000085_processed.parquet",
+      "documents": 109106,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 155127453,
+      "sha256": "1724642a7d2c9aa123ce61c54368fa77c6d03ffdae5fcf598ebcd0e0e8477214",
+      "path": "train/shard_00085.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000086_processed.parquet",
+      "documents": 92290,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 119142648,
+      "sha256": "dcb21100ad9309abaeff517d8085e731dd586563f785d1b8fc813b21d241480a",
+      "path": "train/shard_00086.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000087_processed.parquet",
+      "documents": 83557,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 105840810,
+      "sha256": "bb7fc551295bc8b79a1ef62ecff8406c574906a2e7f760fc12132bea13fc50ce",
+      "path": "train/shard_00087.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000088_processed.parquet",
+      "documents": 96588,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 124244590,
+      "sha256": "1426932a1ab10085e52363d8bdf75dcf229f9cfa565ff7488ec45a18b4d86533",
+      "path": "train/shard_00088.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000089_processed.parquet",
+      "documents": 95526,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 128197632,
+      "sha256": "2ee873aa6a59526153c1752bd42f5f73db8868821740d2cad101b41bc8cb9eba",
+      "path": "train/shard_00089.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000090_processed.parquet",
+      "documents": 103643,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 136802851,
+      "sha256": "81f58704188ed04ad55e268afbb8034299fa01052330fca8a80ca97e213c6b6c",
+      "path": "train/shard_00090.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000091_processed.parquet",
+      "documents": 99944,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 128835956,
+      "sha256": "36a84ddaac4be39175e6170679d821603fe76096fcacb9fc3b7997e32ee8613b",
+      "path": "train/shard_00091.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000092_processed.parquet",
+      "documents": 92069,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121141554,
+      "sha256": "b6b34bffbda8790b1bce60d9572055c1da27616658940b6ca66d83560683ccd7",
+      "path": "train/shard_00092.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000093_processed.parquet",
+      "documents": 107515,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 139352148,
+      "sha256": "7d001005f09a6870d980615b6bb6106a5f3c924cf2c64e43ff562cad2e661b76",
+      "path": "train/shard_00093.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000094_processed.parquet",
+      "documents": 96061,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 129327257,
+      "sha256": "2e8791822f7b95730879191f1941220ac7671ed94e65a16aa0379fffae6d8d56",
+      "path": "train/shard_00094.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000095_processed.parquet",
+      "documents": 99817,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 133930703,
+      "sha256": "1641f56d771f18dcc58f03db0bd94e57fc5a82bdde9ab7206ad19a70799863ce",
+      "path": "train/shard_00095.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000096_processed.parquet",
+      "documents": 97344,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 124341031,
+      "sha256": "534b41cafc1bef4dc4a4d1d8acf3619706fc47426c30a27788a6d553016f5334",
+      "path": "train/shard_00096.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000097_processed.parquet",
+      "documents": 91633,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121070267,
+      "sha256": "fceddb6c3117bf9053b600a1c62239c8c05f65c0ce8242568b0b5e11a2d29153",
+      "path": "train/shard_00097.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000098_processed.parquet",
+      "documents": 85533,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 2,
+      "tokens": 111989996,
+      "sha256": "21581a3e8e45e6dfb75e5502fe85bbd8c6657b22ce6e394e15c13fae03e35d87",
+      "path": "train/shard_00098.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000099_processed.parquet",
+      "documents": 91985,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 122109775,
+      "sha256": "3d25c23a86e8d49059b1fa0cc4d9df548c9e16a3a3e6ad66183a0a400c790639",
+      "path": "train/shard_00099.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000100_processed.parquet",
+      "documents": 91840,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 119265945,
+      "sha256": "d0e8cef02064a9e5b9ad08ee4f00de541dfe04c17257c70fe985a07b925227b4",
+      "path": "train/shard_00100.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000101_processed.parquet",
+      "documents": 97218,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121013389,
+      "sha256": "95f3565c298b1e902cc267952f066387e359c632cc5740e9b58bbd865ee59416",
+      "path": "train/shard_00101.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000102_processed.parquet",
+      "documents": 103113,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 130053318,
+      "sha256": "447369601a4208835f41bbf97469d3682e87f26397a449ccbd46d006c009695b",
+      "path": "train/shard_00102.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000103_processed.parquet",
+      "documents": 89866,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 119589097,
+      "sha256": "5f93a2ff5aa7fe23517cea80335e2adda65ecea310dbecafeed7577de3c19d56",
+      "path": "train/shard_00103.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000104_processed.parquet",
+      "documents": 99898,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 126903005,
+      "sha256": "cd0596e34827d164c08f3c9df60fab2cb5b9bc09189e05a074f4739d73d0eedc",
+      "path": "train/shard_00104.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000105_processed.parquet",
+      "documents": 98468,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 133219409,
+      "sha256": "b8d29c594325a8b6f0c5b71848c7b09f5eb7028cfa786a3fbea6bb2744fa2382",
+      "path": "train/shard_00105.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000106_processed.parquet",
+      "documents": 99514,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 135417845,
+      "sha256": "729d67313a4c7d477d4f31943f40097ecc254cf62b9c931969dce4eec24a241b",
+      "path": "train/shard_00106.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000107_processed.parquet",
+      "documents": 92325,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 121897035,
+      "sha256": "231d2bc0315b46fdeb461a8edd11d8c795da27db9b3ff6f4a4fdefff47787f71",
+      "path": "train/shard_00107.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000108_processed.parquet",
+      "documents": 120205,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 171423993,
+      "sha256": "38d9a27b8b700a90d529f65c618be3037e071cb4f4960b3ed5620a99bf12e50f",
+      "path": "train/shard_00108.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000109_processed.parquet",
+      "documents": 111057,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 152178025,
+      "sha256": "b4db4c073b761c71bc73f1c332266211d64946af077cee68080affefc0a9ea4e",
+      "path": "train/shard_00109.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000110_processed.parquet",
+      "documents": 94331,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 125514287,
+      "sha256": "fc56daf82e47c3dd4e200506b656151c8ceb39e606bfee6c3183060d39005f69",
+      "path": "train/shard_00110.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000111_processed.parquet",
+      "documents": 122055,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 170470540,
+      "sha256": "5b6016e032ba0b729a22e8a163de90de702adf7d01c1892494608bacf6238672",
+      "path": "train/shard_00111.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000112_processed.parquet",
+      "documents": 98572,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 135617581,
+      "sha256": "6cbc634adb926ec91070d3f3f69979a6394a189cd2ba4eacbf12044bb7d8d334",
+      "path": "train/shard_00112.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000113_processed.parquet",
+      "documents": 90308,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 117716041,
+      "sha256": "6ac41e2382045a0b924b7f73e76a2b5c57dfc6612d58432fe91ff2b008dc5ef5",
+      "path": "train/shard_00113.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000114_processed.parquet",
+      "documents": 95420,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 123684773,
+      "sha256": "af85a47d05f1ff5e82daa797e7e2f70a1d9468775d3f00dfeac71af1b20c0b4c",
+      "path": "train/shard_00114.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000115_processed.parquet",
+      "documents": 90624,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121282280,
+      "sha256": "0d4bbe469a4db7144a917b9f0f03599193755973aef2980e26355a020ae32a65",
+      "path": "train/shard_00115.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000116_processed.parquet",
+      "documents": 104783,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 130577727,
+      "sha256": "7ed7bec62259bfcb7555f5396c4970daa2394c5d8c4d977667a9dcab905a44d4",
+      "path": "train/shard_00116.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000117_processed.parquet",
+      "documents": 110319,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 152378696,
+      "sha256": "aa4d735f282288afb4643490b77559b32ce8f70f47d27c388cadc6818e2d42ec",
+      "path": "train/shard_00117.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000118_processed.parquet",
+      "documents": 122550,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 174866032,
+      "sha256": "a11ef8e43ed2dbf040e83b33f9d11c0d7238078217e2b6df84b87a7cdabe51e4",
+      "path": "train/shard_00118.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000119_processed.parquet",
+      "documents": 117876,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 166739646,
+      "sha256": "1421b291872f5960315d4c749504494e38a76e756cf0e5a4d0a7380841d75eac",
+      "path": "train/shard_00119.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000120_processed.parquet",
+      "documents": 89734,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 113283526,
+      "sha256": "21cbf621bf0bd2e49ed12f22cf08dee8ec9979b0ccc228361f92428b2586f5e9",
+      "path": "train/shard_00120.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000121_processed.parquet",
+      "documents": 112959,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 144717768,
+      "sha256": "1b644024991cb920557239238a970f74297a6c3d6e0a2a67b1ad01e9f31e7da8",
+      "path": "train/shard_00121.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000122_processed.parquet",
+      "documents": 107854,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 138498176,
+      "sha256": "25a0a7733934df9c3f26c720992f80812281199de5d09aec2c3259fbced5de77",
+      "path": "train/shard_00122.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000123_processed.parquet",
+      "documents": 99899,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 135333687,
+      "sha256": "b2c3a6771673b141596d20225264a7e9caf462cbb82baf0c8784224885df679d",
+      "path": "train/shard_00123.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000124_processed.parquet",
+      "documents": 112822,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 153964056,
+      "sha256": "0ed55be4fd3d88b8a8cce27064f63c4b702e54f7d3c5435cba4e6eb8a97a5480",
+      "path": "train/shard_00124.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000125_processed.parquet",
+      "documents": 98617,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 137629474,
+      "sha256": "194c25fe0f037a824d1c9f52ede91957acee9464aa7d01fb811f79a3a3fa8a1b",
+      "path": "train/shard_00125.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000126_processed.parquet",
+      "documents": 107379,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 151660087,
+      "sha256": "aa19d7e38dd7aa957ad70a086339e185ae8041229017810c235b529eeafd0400",
+      "path": "train/shard_00126.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000127_processed.parquet",
+      "documents": 100471,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 125725882,
+      "sha256": "dc9934887c812443e1d23f0747b15252f87f49c3d829f16ff7a6b989e0e5dc44",
+      "path": "train/shard_00127.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000128_processed.parquet",
+      "documents": 86313,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 115770511,
+      "sha256": "3cce350318fbf9a6a12c68dae4b50320b80298fc3938bcd374354c4e94804b26",
+      "path": "train/shard_00128.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000129_processed.parquet",
+      "documents": 108037,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 138989086,
+      "sha256": "164fc6a97dfd7573c54cff8d93aba54b55c1545f3cc2e7a0bb32554936ac6d5a",
+      "path": "train/shard_00129.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000130_processed.parquet",
+      "documents": 96726,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 123073203,
+      "sha256": "524b7fbef2994165511ff0f4776cfe6404410e022046d0e55d2dc3b4cd78d2ca",
+      "path": "train/shard_00130.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000131_processed.parquet",
+      "documents": 102267,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 135768598,
+      "sha256": "0d41cc8f714688ed682c4bc5a048a776617106e9a657ef4bbe52542102c801ad",
+      "path": "train/shard_00131.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000132_processed.parquet",
+      "documents": 96006,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 127298760,
+      "sha256": "b8fe47d74409952e3f8b6c508ce144054d891bde5d7218ef1ea58cc6a1fcf6c4",
+      "path": "train/shard_00132.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000133_processed.parquet",
+      "documents": 110886,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 140474007,
+      "sha256": "b258633a5c7a3682bb813b81deba7ff73cc1aa17d961b30ba7500c1aaf95cf2a",
+      "path": "train/shard_00133.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000134_processed.parquet",
+      "documents": 89979,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 116489090,
+      "sha256": "bab566210db84a6b402aff43cf006ee038c02ab83240fa2a6cd62a207a086410",
+      "path": "train/shard_00134.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000135_processed.parquet",
+      "documents": 101783,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 142053210,
+      "sha256": "e73de9aeeb431435b64d8d80232e7e5194367ca5f1c682fe06f7002dc843daee",
+      "path": "train/shard_00135.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000136_processed.parquet",
+      "documents": 89055,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 117392797,
+      "sha256": "771faec84250629c45068ad0cb0afca42121b1ec26c97715870c16cb314fddd3",
+      "path": "train/shard_00136.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000137_processed.parquet",
+      "documents": 91457,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 123147903,
+      "sha256": "b9f0afd38848945ef76b3befac03c92099298dabe7a3e155faa209fe9aaea658",
+      "path": "train/shard_00137.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000138_processed.parquet",
+      "documents": 116571,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 164236363,
+      "sha256": "7d6e352566098c58824718a17b5efffaf5ecee7db2c5a507c8d639d24cbf42b0",
+      "path": "train/shard_00138.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000139_processed.parquet",
+      "documents": 84151,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 109446019,
+      "sha256": "88eb559443d3968096aea3046167abc2d70bdbbda21af010d78caaff938208d3",
+      "path": "train/shard_00139.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000140_processed.parquet",
+      "documents": 95859,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 119918482,
+      "sha256": "fc47fa890391aba315d839087eeb2c55e74133ad18f4a6223dff8d0ac224dbad",
+      "path": "train/shard_00140.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000141_processed.parquet",
+      "documents": 91090,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121322873,
+      "sha256": "fe9d8ec4799f125aafb61805d24e434802fe6024a832c35501f6e2233227a404",
+      "path": "train/shard_00141.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000142_processed.parquet",
+      "documents": 104832,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 135291043,
+      "sha256": "088d4c5354c03abec7c4ac6d84d66a9e60438115902f49a4d5d6e9297cfb1f1b",
+      "path": "train/shard_00142.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000143_processed.parquet",
+      "documents": 100769,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 125088291,
+      "sha256": "a63ea872e7d40bceb48d6e7d53e48b91c12295fae19db52ec2ebb631f6ffe9a8",
+      "path": "train/shard_00143.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000144_processed.parquet",
+      "documents": 115703,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 159155264,
+      "sha256": "98fa7deb2677974144b05da4af6969071588923304be3fde0be0a90c30a164a4",
+      "path": "train/shard_00144.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000145_processed.parquet",
+      "documents": 90929,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 4,
+      "tokens": 117253154,
+      "sha256": "63306b1b244e7de5285ea0048c74b3ad79759586ea44d08285cb4c795281d80f",
+      "path": "train/shard_00145.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000146_processed.parquet",
+      "documents": 99480,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 127000097,
+      "sha256": "4b94ec0f187bf6e30ffc4ce8c2aa532db7ccf4285fc9250ab55a72494a844e5d",
+      "path": "train/shard_00146.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000147_processed.parquet",
+      "documents": 98908,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 138228887,
+      "sha256": "11e7e2383d31b2f05b2eca2a12a6125398d270053012d5a02595f73a085e3d70",
+      "path": "train/shard_00147.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000148_processed.parquet",
+      "documents": 109985,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 151907913,
+      "sha256": "7cc8b37dcd8ad358988ec41bd5280ee3191475a97c9d9a171607dadd54016a5a",
+      "path": "train/shard_00148.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000149_processed.parquet",
+      "documents": 97269,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 123765699,
+      "sha256": "1a0e97886c9a31e2fb7bb94963bef3d88a23c1211b0aa1c159b0db2cd7e1b28a",
+      "path": "train/shard_00149.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000150_processed.parquet",
+      "documents": 115140,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 162606452,
+      "sha256": "b607caf75f768f9d1fed99e183afee749f64230fa0d15591af2eec603cd52262",
+      "path": "train/shard_00150.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000151_processed.parquet",
+      "documents": 96760,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 127024148,
+      "sha256": "c9fa04de9baf25fb4b857df453843467abf98839db9ecfc13ae7318cfee8bc29",
+      "path": "train/shard_00151.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000152_processed.parquet",
+      "documents": 96788,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 123444272,
+      "sha256": "6fb954e423e85fc3c15c87dba3c3bffbbf775d5a67d55f980eda327b030ce58a",
+      "path": "train/shard_00152.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000153_processed.parquet",
+      "documents": 105534,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 133176771,
+      "sha256": "b76d82f5098110f975bf4a7cbec8a2998ab4f4a30f5004a146535930b47c5561",
+      "path": "train/shard_00153.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000154_processed.parquet",
+      "documents": 118326,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 165232793,
+      "sha256": "3803e37f4e00666bd434eff94dc7ad33c11fc5fd900a812653a56fa6dae69fa8",
+      "path": "train/shard_00154.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000155_processed.parquet",
+      "documents": 99574,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 138893473,
+      "sha256": "0dc1041458121e83249093f08bc98f940f1fe2d7671c2200d951e340f4ed4f81",
+      "path": "train/shard_00155.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000156_processed.parquet",
+      "documents": 110311,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 146773057,
+      "sha256": "b386c20c11473a0b641371d8c881ee986f9a39834908194c1eee28c06628c7b0",
+      "path": "train/shard_00156.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000157_processed.parquet",
+      "documents": 89202,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 114850543,
+      "sha256": "476fb1837f9903165c6596ebb1cb5a5e9d66d55eab44bc0dd40cb6dd1da52037",
+      "path": "train/shard_00157.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000158_processed.parquet",
+      "documents": 85060,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 109594084,
+      "sha256": "afe9effc05829d160c4302a21917de9c7c6465961732d07888332be42c74eacd",
+      "path": "train/shard_00158.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000159_processed.parquet",
+      "documents": 95528,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 122918698,
+      "sha256": "345fad3b92740253322980e4a7638fa8e23757fc2970c0b08cfdf05b3326c9d2",
+      "path": "train/shard_00159.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000160_processed.parquet",
+      "documents": 97503,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 122126233,
+      "sha256": "e3dd1e6e07aeae1c29ee6325efa71544620dd9fbef8adb84ade352fb38e76efd",
+      "path": "train/shard_00160.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000161_processed.parquet",
+      "documents": 99810,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 137848507,
+      "sha256": "a6203d78c5aaea9473a0832c7eb1d46eba2d4a9d7166e93be73e415a29d3d61c",
+      "path": "train/shard_00161.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000162_processed.parquet",
+      "documents": 121320,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 169737631,
+      "sha256": "25d5884afa962c441afd6451ab71dec0495f1e296920899a23f9032d880b29bc",
+      "path": "train/shard_00162.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000163_processed.parquet",
+      "documents": 96817,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 123841995,
+      "sha256": "baf1b9106d605a20be0c34578a90b71fba3ff9e87779e23cfd472a4297a8e7b1",
+      "path": "train/shard_00163.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000164_processed.parquet",
+      "documents": 113568,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 143929586,
+      "sha256": "70bc752159cb00ce926e69fd49f4e1b3431106a437addf3bfcc6eb9949634f65",
+      "path": "train/shard_00164.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000165_processed.parquet",
+      "documents": 111173,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 140871303,
+      "sha256": "5e3298f13469787415c893b1ab234cf6ac4049c790ffedb7c78112163d2cfc59",
+      "path": "train/shard_00165.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000166_processed.parquet",
+      "documents": 105376,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 132275280,
+      "sha256": "0a289bee44d131166d4e11a52e67b946cf51cd8f39f0ee87a013885b21c9e934",
+      "path": "train/shard_00166.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000167_processed.parquet",
+      "documents": 107686,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 134623185,
+      "sha256": "1b137748016d3a09172d8b64beb57bc77ef708bea6a4866b11e06787c3fe50fd",
+      "path": "train/shard_00167.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000168_processed.parquet",
+      "documents": 117654,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 164878504,
+      "sha256": "789125f26cd3aa0d016b98b2d6a3bb9dc1abda900ff294d898d1e50cc05945b8",
+      "path": "train/shard_00168.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000169_processed.parquet",
+      "documents": 101157,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 139523164,
+      "sha256": "30f49e0ca8a71dba06c9307bc85beefc7a0c5536234b5826ee9d76a8b7c80688",
+      "path": "train/shard_00169.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000170_processed.parquet",
+      "documents": 99674,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 142403175,
+      "sha256": "4e98e29e5ea2eae428fa9b078e99cbe6973c0123710022f85b90a51663584a64",
+      "path": "train/shard_00170.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000171_processed.parquet",
+      "documents": 94197,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 119599294,
+      "sha256": "731d9ff9dee9fe252572ef9b39c829bf96f339b009eb1cc028782673e8f2cbd4",
+      "path": "train/shard_00171.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000172_processed.parquet",
+      "documents": 102806,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 142745761,
+      "sha256": "c39926edaec49c2f8a55263b888e6f3ec27af4c8634de57b023932b4642756e5",
+      "path": "train/shard_00172.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000173_processed.parquet",
+      "documents": 95369,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 123350606,
+      "sha256": "304f823b6713049b982574bee477497b1d40d7175e3e771f29d19bd7ea23d640",
+      "path": "train/shard_00173.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000174_processed.parquet",
+      "documents": 115685,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 163727159,
+      "sha256": "e19ccf0ea8c095a0a1a87831047c15d55ffd02689ac80912ec65b759162b3da1",
+      "path": "train/shard_00174.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000175_processed.parquet",
+      "documents": 99625,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 138001031,
+      "sha256": "03c8342055bfada7a617e555af955a78a50ceacb0912081893c1935c4ac6d58b",
+      "path": "train/shard_00175.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000176_processed.parquet",
+      "documents": 99443,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 133965817,
+      "sha256": "12ae99e65a05ae7bdad923939429f6fcfe1418b303fa768aca8715e98b4ee098",
+      "path": "train/shard_00176.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000177_processed.parquet",
+      "documents": 132318,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 192040253,
+      "sha256": "f5a91097d311ff92bec9284581a7408642b59f0fcb011c0fb53e00b4b523f7d6",
+      "path": "train/shard_00177.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000178_processed.parquet",
+      "documents": 103229,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 140974667,
+      "sha256": "d0161b1df7483d826b6b64ea635e4a066e475aa5fea8f05cafae1bc6fb69b54c",
+      "path": "train/shard_00178.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000179_processed.parquet",
+      "documents": 133525,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 198451191,
+      "sha256": "9ee96d0783cfdfd13224bf614c7cb5ef75dcc9926d702082249d46c06c18ecf7",
+      "path": "train/shard_00179.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000180_processed.parquet",
+      "documents": 99942,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 129545417,
+      "sha256": "4175603f3e9b4a43c713f41ee3af57f045d880bdb8d09cdc93ebc456a16a8f0a",
+      "path": "train/shard_00180.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000181_processed.parquet",
+      "documents": 122998,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 175660435,
+      "sha256": "badeceb4202c2b8fe06ea62d2194f8e87b65b6552456a097c299b5b15033a36f",
+      "path": "train/shard_00181.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000182_processed.parquet",
+      "documents": 96554,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 120399917,
+      "sha256": "7d4ab11d2397b44f073dbf1564e75105199d4ecc7de25621a1a808e7fc7c8e99",
+      "path": "train/shard_00182.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000183_processed.parquet",
+      "documents": 119074,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 162270579,
+      "sha256": "481fc609216a6e75f0e328990926887ec982ba1a9041f5957077860c000b04ba",
+      "path": "train/shard_00183.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000184_processed.parquet",
+      "documents": 98240,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 128238441,
+      "sha256": "732709662091717bc68abd126a7284f0d727e8d37662cbd6d61874c82eaebbde",
+      "path": "train/shard_00184.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000185_processed.parquet",
+      "documents": 126859,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 179093937,
+      "sha256": "b70869d6ee429de311d3b269a6e74af2d744f7329282c4096736a393b7a74ac2",
+      "path": "train/shard_00185.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000186_processed.parquet",
+      "documents": 117483,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 164236040,
+      "sha256": "3ab61345b41170bfd0d8f196a192920f6d0c84b4a31ed0818123aa1465685997",
+      "path": "train/shard_00186.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000187_processed.parquet",
+      "documents": 121991,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 174770353,
+      "sha256": "2baca9ddf40f2b5c5c0b606a89aac4e38010f6447e0c2211bc8597fc1326ed76",
+      "path": "train/shard_00187.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000188_processed.parquet",
+      "documents": 122037,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 178251721,
+      "sha256": "58c9e9724eccbe301c21909dc7cd7e52c5c3b0f8e1792a3516cb4d9215de8157",
+      "path": "train/shard_00188.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000189_processed.parquet",
+      "documents": 126072,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 185820569,
+      "sha256": "a58ef11c76182a85c20bdd66cf76e1d6024f8b8c5f714a585caf556e818dfbe5",
+      "path": "train/shard_00189.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000190_processed.parquet",
+      "documents": 95156,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 126356387,
+      "sha256": "64418d96d2c5ea826f548b8108ea09216c8a45ea1446e7b6b24f602471a351cf",
+      "path": "train/shard_00190.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000191_processed.parquet",
+      "documents": 112292,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 155975077,
+      "sha256": "e58abc3ac2eea99ddda60c70a2919af26da7fddd7cb2ab4fbd44086abfe26ca2",
+      "path": "train/shard_00191.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000192_processed.parquet",
+      "documents": 101915,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 143470073,
+      "sha256": "060086a744f52d76fd832fc1aa20932457f81c4e9f43d77c073120c40ac7a963",
+      "path": "train/shard_00192.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000193_processed.parquet",
+      "documents": 98724,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 135344358,
+      "sha256": "637b23a5c9cfb6b59b9e731731473e297ebb87f393fefa6c40dbb9883ca8b072",
+      "path": "train/shard_00193.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000194_processed.parquet",
+      "documents": 125739,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 183152892,
+      "sha256": "9d48754707cb3285a2714bce3aed950260adde5997a85340f0b5b13d1d73e0c9",
+      "path": "train/shard_00194.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000195_processed.parquet",
+      "documents": 126587,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 180141007,
+      "sha256": "2f8e974b49bda0296ad09dd52c60b6401f8ef8f39895305d87b9275fdc021ef1",
+      "path": "train/shard_00195.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000196_processed.parquet",
+      "documents": 114343,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 146907085,
+      "sha256": "f869fc11425ff025234eb8b323354ae5c1d1038181fffce163c3baf64f09def5",
+      "path": "train/shard_00196.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000197_processed.parquet",
+      "documents": 123476,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 177952842,
+      "sha256": "601cf4b4bba1b52ae560175236b3a8ff0ed9e9371d62f29e5567439ea6955416",
+      "path": "train/shard_00197.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000198_processed.parquet",
+      "documents": 105504,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 147798908,
+      "sha256": "0054b769490a927981e3dac1f9e04cd81160dff45ba70c648560afeeba1fefc9",
+      "path": "train/shard_00198.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000199_processed.parquet",
+      "documents": 126963,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 188110117,
+      "sha256": "26562d4eb7a209a31174520bd300aee8609beb62e87a73185f67cfdf2d7ecfa4",
+      "path": "train/shard_00199.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000200_processed.parquet",
+      "documents": 127901,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 183330758,
+      "sha256": "fc54fd9a3485feb6aaed5123fb9af33b8faff35e995d408d14e940d2b16f16f6",
+      "path": "train/shard_00200.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000201_processed.parquet",
+      "documents": 122314,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 172335677,
+      "sha256": "a71056bdadbb753274f44a8ef1585bcb45202b18fc89979ae4b03700eed4ebc1",
+      "path": "train/shard_00201.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000202_processed.parquet",
+      "documents": 131105,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 190950414,
+      "sha256": "6f6526695edf04403bca6171b2c7498218e2107ddd13f0ccfeafab0267bbb30c",
+      "path": "train/shard_00202.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000203_processed.parquet",
+      "documents": 114543,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 146762650,
+      "sha256": "a6f15ee9dc31a087bec68d8c6e9534ab9bab7a4e287e3d61c75dc953bc203a93",
+      "path": "train/shard_00203.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000204_processed.parquet",
+      "documents": 120046,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 154932356,
+      "sha256": "aa92db4b007ef3edb496da02d9d1b626c37ad84dba7d6c2d6dae7bc66ffba0d9",
+      "path": "train/shard_00204.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000205_processed.parquet",
+      "documents": 128204,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 186595066,
+      "sha256": "8f9c1b0b44305337277ed766865ca2279fb0bd4f6d7e595358d8bebb89444a7b",
+      "path": "train/shard_00205.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000206_processed.parquet",
+      "documents": 128256,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 186068590,
+      "sha256": "27616ac18f0bc4485b70af09171984ecd41e52b0851cdc06d28fa7f16bf90f47",
+      "path": "train/shard_00206.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000207_processed.parquet",
+      "documents": 130374,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 192379509,
+      "sha256": "476f40aae9c8d3d319a1b7cf277e614c3293eb2d913660ce6ddbd81fff1aef66",
+      "path": "train/shard_00207.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000208_processed.parquet",
+      "documents": 114737,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 151709877,
+      "sha256": "bbb15b11180dee81a2691f87bde311eaa0ebc963f183ca8cb55de47fca3c29e5",
+      "path": "train/shard_00208.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000209_processed.parquet",
+      "documents": 125410,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 181480970,
+      "sha256": "0e3de5a7de456aa7e544faf015ec72fa922c53c4ccf1e1d665c0906496425137",
+      "path": "train/shard_00209.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000210_processed.parquet",
+      "documents": 99075,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 125957734,
+      "sha256": "67d8357f16054f7132505538077bcb674fa7a4de9579e6774dc8e194c3ba8a3b",
+      "path": "train/shard_00210.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000211_processed.parquet",
+      "documents": 97632,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 126924707,
+      "sha256": "3b739d612087d916ed7f95b808413c562725ebb9d5294159159c2ca03e4a13c9",
+      "path": "train/shard_00211.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000212_processed.parquet",
+      "documents": 134522,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 196736101,
+      "sha256": "4919b809796b3d977178cb616b7ae2ddc8bed97382daf062214b9d26f82521cc",
+      "path": "train/shard_00212.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000213_processed.parquet",
+      "documents": 129600,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 190296167,
+      "sha256": "6ed288a4072e0553c4c36bcb216b3aa8edc809a45a2609527b019a76e1dc7ded",
+      "path": "train/shard_00213.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000214_processed.parquet",
+      "documents": 117468,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 154887343,
+      "sha256": "a9694c3cc3c002281af24848c21b60c2bd8098dc86bd791e845fb098d832ef98",
+      "path": "train/shard_00214.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000215_processed.parquet",
+      "documents": 116343,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 153066601,
+      "sha256": "be6d3dea4e21f5f6ad46afc6df4533d75cc0ba9fc5b7845a42e9ad0080e6c405",
+      "path": "train/shard_00215.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000216_processed.parquet",
+      "documents": 129182,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 189256655,
+      "sha256": "aa13bb6add81d94c330a2624251fa0a2d67b0e71f3def197081dc72ec80299ad",
+      "path": "train/shard_00216.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000217_processed.parquet",
+      "documents": 118872,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 153578977,
+      "sha256": "e6131dbc4da42533871dd7ab849cd71bb8c729fe2bb0ded738dfcc50c96e9bf1",
+      "path": "train/shard_00217.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000218_processed.parquet",
+      "documents": 98881,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 130991872,
+      "sha256": "3b4092385d041243ebc9e097240b4a2b49c71f6ffe5cb7d5917d8ca6bf36f086",
+      "path": "train/shard_00218.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000219_processed.parquet",
+      "documents": 131557,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 194178691,
+      "sha256": "9373d9c8d2d2b08060dfb77f103db770b3477d979701ffe5627e11e2b327c398",
+      "path": "train/shard_00219.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000220_processed.parquet",
+      "documents": 127986,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 188979484,
+      "sha256": "a94459d8f7e295af7da82c00f9602538d1677061dbeffcfaee6015a3ec5de6c0",
+      "path": "train/shard_00220.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000221_processed.parquet",
+      "documents": 132512,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 195093181,
+      "sha256": "1d650bb547ee94ab8020bfa369dd5611a0d17fdf65aaf172894b871b041c6ce5",
+      "path": "train/shard_00221.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000222_processed.parquet",
+      "documents": 132890,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 192187010,
+      "sha256": "0e7b766b6e1ea4abf976aa1f540de1bc172d28c7ef57d4466c7f3fe1bf22e4e0",
+      "path": "train/shard_00222.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000223_processed.parquet",
+      "documents": 133168,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 194771709,
+      "sha256": "6785c77902cbffcb21f69c9a942d1f5dfa49f0f7ae60ee4cd8aee6a67ee0df17",
+      "path": "train/shard_00223.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000224_processed.parquet",
+      "documents": 137205,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 202457460,
+      "sha256": "52b9e190ee2525fb728a0b69f32d89b1efd20ae2ef1dea27b23f9cfeac681179",
+      "path": "train/shard_00224.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000225_processed.parquet",
+      "documents": 124502,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 173268567,
+      "sha256": "9e0bfd8e976980bbedf3aed509a62fb7bf8ec2ec28cee99f1b6cf1f2a94f9bc4",
+      "path": "train/shard_00225.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000226_processed.parquet",
+      "documents": 84438,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 5,
+      "tokens": 108119894,
+      "sha256": "6bab0f7bef54e735ee3b2036e98836b918d0e972f677f85e3aad27c54e94b963",
+      "path": "train/shard_00226.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000227_processed.parquet",
+      "documents": 137079,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 204730840,
+      "sha256": "7ff126d4f08bc7fa2afb6d508b16dbeb00525866e7082403dbe1cb76f94ca728",
+      "path": "train/shard_00227.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000228_processed.parquet",
+      "documents": 124539,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 178396900,
+      "sha256": "fd6da3f062272202e36091570e3fef0749fd4111dd93a04c5487416fe8fa9123",
+      "path": "train/shard_00228.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000229_processed.parquet",
+      "documents": 83649,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 108806034,
+      "sha256": "ce7757166ed7b056197f4f38c2a4a26ad5858d8a30938a9a13eacfe34e69b47e",
+      "path": "train/shard_00229.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000230_processed.parquet",
+      "documents": 138983,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 208203103,
+      "sha256": "393a36e737aa66886a4f5240d3e240e88ff4ad25627dcf43044b62e52c64abf3",
+      "path": "train/shard_00230.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000231_processed.parquet",
+      "documents": 132338,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 196120960,
+      "sha256": "2f3c2acb9d8e1ced8110d276955bc1baab497b57face13c2cff6ae7860f79470",
+      "path": "train/shard_00231.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000232_processed.parquet",
+      "documents": 126695,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 183113747,
+      "sha256": "b5b9ae1d6622459595bf0fbfad9a7f71991276cd65ce001e6756ebd37dc867e1",
+      "path": "train/shard_00232.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000233_processed.parquet",
+      "documents": 131975,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 190227248,
+      "sha256": "401028a6a788638a3203c0066a248f6b42f3322b98f0e598bfd3e2e7f79c4fb5",
+      "path": "train/shard_00233.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000234_processed.parquet",
+      "documents": 126647,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 181007200,
+      "sha256": "071d9f8553d1176ca65d39cd669fd29676b04db2befc8fa07de25c818ac1f206",
+      "path": "train/shard_00234.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000235_processed.parquet",
+      "documents": 135486,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 199351830,
+      "sha256": "eb5a80b26328454076de364b573c76ca9bd8fe4cbf440dae14e9b0487dafdc5f",
+      "path": "train/shard_00235.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000236_processed.parquet",
+      "documents": 111906,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 1,
+      "tokens": 147244084,
+      "sha256": "ca5c558907275021efe226be65055ff77b9ef45f390cbfe90647be7478a0b3ea",
+      "path": "train/shard_00236.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000237_processed.parquet",
+      "documents": 138882,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 205763636,
+      "sha256": "4ecad4f1f744e20da790217dc52f3130a718966b23f099a4236d13123de6041f",
+      "path": "train/shard_00237.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000238_processed.parquet",
+      "documents": 114651,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 148206813,
+      "sha256": "dcca0bb573ee63f59be50b18ba78cfa21848295cd04f52220ff261155dfb2e3f",
+      "path": "train/shard_00238.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000239_processed.parquet",
+      "documents": 87863,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 3,
+      "tokens": 111256809,
+      "sha256": "e650af921f940e42d446cdb53b6af9c0b01a0875ead77e0a3c8ec161d9482def",
+      "path": "train/shard_00239.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000240_processed.parquet",
+      "documents": 139603,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 201461740,
+      "sha256": "7f9d942c2e618e846691d582a152478aca480af9271ad061be5cddb69ed496ca",
+      "path": "train/shard_00240.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000241_processed.parquet",
+      "documents": 140845,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 207366263,
+      "sha256": "8beaee325c595c990902ae859373efe55904b26e7c58083ad53537d0bf2b5373",
+      "path": "train/shard_00241.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000242_processed.parquet",
+      "documents": 140965,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 206745403,
+      "sha256": "a912b786919c7fb9f03a829901fbdb2991f1fd5f4e7b749c605531f5359d633a",
+      "path": "train/shard_00242.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000243_processed.parquet",
+      "documents": 137454,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 201422909,
+      "sha256": "726aad65c5eade906405c1534be9a54b9a9c64e68237b016cacd46082437cac6",
+      "path": "train/shard_00243.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000244_processed.parquet",
+      "documents": 85943,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 109410666,
+      "sha256": "048464e63e3ca93f2ca68871e7eaa514ecda85b7260737afac4860a715ea3dcd",
+      "path": "train/shard_00244.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000245_processed.parquet",
+      "documents": 142074,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 210456063,
+      "sha256": "7b3ad7d63dc7614056e43d92d56e4e41b71c946a819260b404ede9c9f05c260b",
+      "path": "train/shard_00245.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000246_processed.parquet",
+      "documents": 96263,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 120095083,
+      "sha256": "6b54cf12052d0f53ccc5b780087fcc52f413b84f490d7a552c2d2b63ce47a27b",
+      "path": "train/shard_00246.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000247_processed.parquet",
+      "documents": 137135,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 203198787,
+      "sha256": "b568b52b60c84c343a8c7db89778de5fd7759cfe4b0c24ba495e755c18b20c55",
+      "path": "train/shard_00247.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000248_processed.parquet",
+      "documents": 92367,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 122607474,
+      "sha256": "7897404bd736192b4605e1acd6c2f57d058df48b25dab1ad486c13c06f28aed5",
+      "path": "train/shard_00248.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000249_processed.parquet",
+      "documents": 93855,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 2,
+      "tokens": 121621389,
+      "sha256": "3becf4bfddd911950319b7cb64fde1aca60b8f4cd4d446f1404927b074a328c3",
+      "path": "train/shard_00249.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000250_processed.parquet",
+      "documents": 86452,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 112094759,
+      "sha256": "905f9fcba59d88c0e9174219ce9a7b78b6250233a67aa561b100f1b047e9008c",
+      "path": "train/shard_00250.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000251_processed.parquet",
+      "documents": 93176,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 124301036,
+      "sha256": "881732fecb3365886f826431b9e1671e5462402fa4d6ab005caa6ef41afa285b",
+      "path": "train/shard_00251.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000252_processed.parquet",
+      "documents": 119769,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 156400614,
+      "sha256": "07c34f7ad80e38e83093db1233dc5c111da224a623055fd46eec9bb51ad0b2b6",
+      "path": "train/shard_00252.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000253_processed.parquet",
+      "documents": 141087,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 208101814,
+      "sha256": "58b09fb31a7f578c3a8a43fc62c4a589446deed14354d2254551248e134b717c",
+      "path": "train/shard_00253.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000254_processed.parquet",
+      "documents": 88097,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 118430129,
+      "sha256": "2874c32fa6f3d8e94646eb92f7e42082efa0e98c7817b5eafbd8c734f37dde43",
+      "path": "train/shard_00254.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000255_processed.parquet",
+      "documents": 95609,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 120225015,
+      "sha256": "03e51940cb4732c10bc8f04e44ae0bdfde83046476a6b0d9524d3db4383dd9a4",
+      "path": "train/shard_00255.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000256_processed.parquet",
+      "documents": 133444,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 196871274,
+      "sha256": "5d548462e0701922f537798bf9566d33f4a11fc2f05f904bd05610e3088474fb",
+      "path": "train/shard_00256.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000257_processed.parquet",
+      "documents": 94911,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 120170095,
+      "sha256": "c44daa37cc59c6a8bc46efb5ccbdc721214f09c018a102ff8a55e43c6c8598ed",
+      "path": "train/shard_00257.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000258_processed.parquet",
+      "documents": 149292,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 222608877,
+      "sha256": "a3c4394bd7b8c117b692640588e02b121da9c962b9c0d36aec9bb10202151d8b",
+      "path": "train/shard_00258.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000259_processed.parquet",
+      "documents": 88411,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 115791193,
+      "sha256": "2f0193f337c01469fd68bc85e132768dba8d52914e8009e85fa2c0310ef617b7",
+      "path": "train/shard_00259.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000260_processed.parquet",
+      "documents": 146460,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 215700999,
+      "sha256": "2a246d608d7895bc31c1dd84dc2765c93121865fba8f0829ad4c88fa5905a920",
+      "path": "train/shard_00260.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000261_processed.parquet",
+      "documents": 141990,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 206855977,
+      "sha256": "0ea4e51349b0ad885eb1f3ed49812d5ec219c6ba3a3d0f6121f7db302300d550",
+      "path": "train/shard_00261.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000262_processed.parquet",
+      "documents": 118225,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 151922312,
+      "sha256": "82fa0a055be9af3d372fb03a2359c7ffaaaae24ef70fe8125207685243d18983",
+      "path": "train/shard_00262.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000263_processed.parquet",
+      "documents": 96297,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 121081656,
+      "sha256": "c87e60d9acea7da7733118a4408bf1e804f5ace9335b391d7ace78f7f8920bfc",
+      "path": "train/shard_00263.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000264_processed.parquet",
+      "documents": 87831,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 115317976,
+      "sha256": "bf5acd504ddbeaa45091d6782ee796a9c2b3f0f445d83553ff7664b818dd9289",
+      "path": "train/shard_00264.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000265_processed.parquet",
+      "documents": 95721,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 126098259,
+      "sha256": "71b0d8bc603093b35ebc2e0b48da680ebc336700a4045e2047c91d1eb1813e99",
+      "path": "train/shard_00265.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000266_processed.parquet",
+      "documents": 95895,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 124492445,
+      "sha256": "9532594f4157b4e61bbc8da9716ce513b2113ab3c00e8c35ec62c5a0dd27b720",
+      "path": "train/shard_00266.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000267_processed.parquet",
+      "documents": 149865,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 219863353,
+      "sha256": "b2425c4d25214fa946ba07410f55f8e25655f07885266675b9528f5e7b250e2b",
+      "path": "train/shard_00267.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000268_processed.parquet",
+      "documents": 99503,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 126681815,
+      "sha256": "9e33ee66588acf4440ed872d4acc7303920138cd221ff349051eb051d806a988",
+      "path": "train/shard_00268.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000269_processed.parquet",
+      "documents": 100019,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 137572362,
+      "sha256": "ee206dc666ec9135ae88fd6a1532747224726f294edc24b5cbbee3b9cfb03c27",
+      "path": "train/shard_00269.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000270_processed.parquet",
+      "documents": 151679,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 224818965,
+      "sha256": "118f8c332d5401746c6db86c58bb26de0d72d655f1a9021aed56250cd2cfbf29",
+      "path": "train/shard_00270.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000271_processed.parquet",
+      "documents": 159015,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 233815425,
+      "sha256": "7121167c610c7c4b4c9ca7ceb82f7364de9081e54d6ba1e3781b32b15e0c3a34",
+      "path": "train/shard_00271.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000272_processed.parquet",
+      "documents": 156465,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 230786513,
+      "sha256": "c7c37fdbeb3aeda128a5158130aee4d2d053999e532a8bc5810ae2365fe63970",
+      "path": "train/shard_00272.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000273_processed.parquet",
+      "documents": 161899,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 236605369,
+      "sha256": "c23c7d5c8408cf9fbeca30001bfcbf10aa557ab7f4fce1834d8ab1e099cb8ae6",
+      "path": "train/shard_00273.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000274_processed.parquet",
+      "documents": 100331,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 136622857,
+      "sha256": "b4d114f6500bc5c0a8e791db42306a6ff21f336afb87b02b19a74219d3bf07a9",
+      "path": "train/shard_00274.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000275_processed.parquet",
+      "documents": 102749,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 142942437,
+      "sha256": "4fc3d656e41b09ccdf90afd6207e5317a320a35ea876389ca493fbc287c92601",
+      "path": "train/shard_00275.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000276_processed.parquet",
+      "documents": 120745,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 158206853,
+      "sha256": "78a5e2eaa916809b186e54472bb761ddad26bd18e97ccc524dde4b4eb0e477df",
+      "path": "train/shard_00276.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000277_processed.parquet",
+      "documents": 117840,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 155565826,
+      "sha256": "f6221341af70076e5cb3aab092d8478b543c8d74fc9ffd15f2f2b6345185c10d",
+      "path": "train/shard_00277.bin"
+    },
+    {
+      "file": "filtered/OH_eli5_vs_rw_v2_bigram_200k_train/fasttext_openhermes_reddit_eli5_vs_rw_v2_bigram_200k_train/processed_data/global-shard_01_of_10/local-shard_0_of_10/shard_00000278_processed.parquet",
+      "documents": 138946,
+      "dropped_for_validation": 0,
+      "special_strings_removed": 0,
+      "tokens": 205835758,
+      "sha256": "7946c890a047489f4a9681d239052425b35189eee705377afae9253cfaea1a7e",
+      "path": "train/shard_00278.bin"
+    }
+  ]
+}

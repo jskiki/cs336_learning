@@ -47,6 +47,9 @@ class TransformerConfig:
     rope_theta: float = 10000.0
     eps: float = 1e-5
     is_causal: bool = True
+    # RMSNorm on each head's queries and keys before RoPE (as in OLMo 2 / Qwen 3): bounds the
+    # attention logits and makes training more stable at higher learning rates.
+    qk_norm: bool = False
 
     def __post_init__(self) -> None:
         dimensions = (self.vocab_size, self.context_length, self.d_model, self.d_ff, self.num_layers, self.num_heads)
@@ -141,6 +144,10 @@ class _FastMultiHeadSelfAttention(nn.Module):
         is_causal: bool = True,
         device=None,
         dtype=None,
+        *,
+        qk_norm: bool = False,
+        eps: float = 1e-5,
+        compile_ops: bool = True,
     ) -> None:
         super().__init__()
         if d_model % num_heads != 0:
@@ -155,6 +162,11 @@ class _FastMultiHeadSelfAttention(nn.Module):
         self.k_proj = Linear(d_model, d_model, device=device, dtype=dtype)
         self.v_proj = Linear(d_model, d_model, device=device, dtype=dtype)
         self.output_proj = Linear(d_model, d_model, device=device, dtype=dtype)
+        self.qk_norm = qk_norm
+        if qk_norm:
+            # 每个头共享一组 d_k 维的缩放参数。
+            self.q_norm = _FastRMSNorm(self.d_k, eps=eps, device=device, dtype=dtype, compile_ops=compile_ops)
+            self.k_norm = _FastRMSNorm(self.d_k, eps=eps, device=device, dtype=dtype, compile_ops=compile_ops)
 
     def forward(self, x: Tensor, token_positions: Tensor | None = None) -> Tensor:
         *lead_dims, seq_len, _ = x.shape
@@ -166,6 +178,9 @@ class _FastMultiHeadSelfAttention(nn.Module):
         q = self.q_proj(x).view(batch_flat, seq_len, self.num_heads, self.d_k).transpose(1, 2)
         k = self.k_proj(x).view(batch_flat, seq_len, self.num_heads, self.d_k).transpose(1, 2)
         v = self.v_proj(x).view(batch_flat, seq_len, self.num_heads, self.d_k).transpose(1, 2)
+        if self.qk_norm:
+            q = self.q_norm(q)
+            k = self.k_norm(k)
 
         pos = None
         if token_positions is not None:
@@ -221,13 +236,17 @@ class _FastTransformerBlock(nn.Module):
         *,
         compile_ops: bool = True,
         checkpoint_ffn: bool = False,
+        qk_norm: bool = False,
     ) -> None:
         super().__init__()
         self.checkpoint_ffn = checkpoint_ffn
         # 保持与 cs336_basics.transformer_block.TransformerBlock 相同的子模块注册顺序（ln1, ln2, attn, ffn）。
         self.ln1 = _FastRMSNorm(d_model, eps=eps, device=device, dtype=dtype, compile_ops=compile_ops)
         self.ln2 = _FastRMSNorm(d_model, eps=eps, device=device, dtype=dtype, compile_ops=compile_ops)
-        self.attn = _FastMultiHeadSelfAttention(d_model, num_heads, rope, is_causal=is_causal, device=device, dtype=dtype)
+        self.attn = _FastMultiHeadSelfAttention(
+            d_model, num_heads, rope, is_causal=is_causal, device=device, dtype=dtype,
+            qk_norm=qk_norm, eps=eps, compile_ops=compile_ops,
+        )
         self.ffn = _FastSwiGLU(d_model, d_ff, device=device, dtype=dtype, compile_ops=compile_ops)
 
     def _ffn_sublayer(self, x: Tensor) -> Tensor:
@@ -305,6 +324,7 @@ class TransformerLM(nn.Module):
                     dtype=dtype,
                     compile_ops=compile_ops,
                     checkpoint_ffn=(checkpoint_mode == "ffn" and idx < n_ckpt),
+                    qk_norm=config.qk_norm,
                 )
                 for idx in range(self.num_layers)
             ]

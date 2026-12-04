@@ -1,6 +1,7 @@
 """Overlapped data parallelism and sharded optimizer state."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import torch
@@ -51,11 +52,29 @@ class OverlapDDP(NaiveDDP):
         self._pending_reductions: list[tuple[torch.Tensor | None, dist.Work]] = []
         #_sync_order 中下一个需要处理的位置。
         self._next_param = 0
+        # 为 False 时（见 no_sync），反向传播只在本地累积梯度，不发起通信。
+        self.require_backward_grad_sync = True
         #给每个可训练的参数注册钩子（当反向传播更新某个参数时自动调用后面传入的函数）
         for param, _ in self._sync_order:
             param.register_post_accumulate_grad_hook(self._on_grad_ready)
 
+    @contextmanager
+    def no_sync(self) -> Iterator[None]:
+        """梯度累积用：上下文内的 backward 只把梯度累加到 .grad，不做 all-reduce。
+
+        最后一个 micro-batch 在上下文外做 backward，钩子会对累加完的梯度发起通信，
+        随后照常调用 finish_gradient_synchronization。用法与 torch DDP 的 no_sync 相同。
+        """
+        previous = self.require_backward_grad_sync
+        self.require_backward_grad_sync = False
+        try:
+            yield
+        finally:
+            self.require_backward_grad_sync = previous
+
     def _on_grad_ready(self, param: nn.Parameter) -> None:
+        if not self.require_backward_grad_sync:
+            return
         grad = param.grad
         assert grad is not None
         self._ready_gradients[param] = grad
