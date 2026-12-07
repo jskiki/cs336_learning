@@ -1,7 +1,7 @@
 """Tensor preparation, model scoring, and rewards for GRPO."""
 
 from collections.abc import Callable
-from typing import cast
+from typing import Literal, cast
 
 import torch
 from torch.nn.utils.rnn import pad_sequence
@@ -128,3 +128,80 @@ def compute_rollout_rewards(
         for component in ("reward", "format_reward", "answer_reward")
     }
     return raw_rewards, metadata
+
+#把一维奖励按题目分组，算出每条回答相对于其他回答的优势，返回值为一维优势张量和用于日志的统计字典
+def compute_group_normalized_rewards(
+    raw_rewards: torch.Tensor,
+    group_size: int,
+    baseline: Literal["mean", "none"] = "mean",
+    advantage_eps: float = 1e-6,
+    advantage_normalizer: Literal["std", "none", "mean"] = "std",
+) -> tuple[torch.Tensor, dict[str, float]]:
+    """Center each group's rewards and scale them by its sample standard deviation."""
+    if baseline != "mean" or advantage_normalizer != "std":
+        raise NotImplementedError("Only baseline='mean' with advantage_normalizer='std' is supported.")
+
+    grouped_rewards = raw_rewards.reshape(-1, group_size)
+    #每组只有一条回答时
+    if group_size == 1:
+        group_means = grouped_rewards
+        group_stds = torch.zeros_like(group_means)
+    else:
+        group_stds, group_means = torch.std_mean(grouped_rewards, dim=1, keepdim=True)
+
+    #计算优势
+    zero_std_groups = group_stds == 0
+    scale = (group_stds + advantage_eps).masked_fill(zero_std_groups, 1.0)
+    advantages = ((grouped_rewards - group_means) / scale).masked_fill(zero_std_groups, 0.0)
+
+    metadata = {
+        "reward_mean": raw_rewards.mean().item(),
+        "reward_min": raw_rewards.min().item(),
+        "reward_max": raw_rewards.max().item(),
+        "zero_std_group_fraction": zero_std_groups.float().mean().item(),#组内完全相同的题目占比
+    }
+    return advantages.reshape_as(raw_rewards), metadata
+
+
+def compute_policy_gradient_loss(
+    raw_rewards_or_advantages: torch.Tensor,
+    policy_log_probs: torch.Tensor,
+    importance_reweighting_method: Literal["none", "noclip", "grpo", "gspo"] = "none",
+    old_log_probs: torch.Tensor | None = None,
+    cliprange: float | None = None,
+    response_mask: torch.Tensor | None = None,
+) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+    """Return the unreduced on-policy loss for each token."""
+    if importance_reweighting_method != "none":
+        raise NotImplementedError("Only importance_reweighting_method='none' is supported.")
+
+    advantages = raw_rewards_or_advantages.detach()
+    if advantages.ndim == 1:
+        advantages = advantages.unsqueeze(-1)
+    if policy_log_probs.ndim != 2 or advantages.shape != (policy_log_probs.shape[0], 1):
+        raise ValueError("Expected log-probabilities of shape (B, T) and advantages of shape (B,) or (B, 1).")
+
+    return -advantages * policy_log_probs, {}
+
+
+def aggregate_loss_across_microbatch(
+    per_token_policy_gradient_loss: torch.Tensor,
+    mask: torch.Tensor,
+    loss_normalization: Literal["sequence", "constant"] = "sequence",
+    normalization_constant: int | None = None,
+) -> torch.Tensor:
+    """Average over response tokens and then all sequences, counting empty responses as zero.
+
+    The response mask is binary.
+    """
+    if loss_normalization != "sequence":
+        raise NotImplementedError("Only loss_normalization='sequence' is supported.")
+    if per_token_policy_gradient_loss.ndim != 2 or mask.shape != per_token_policy_gradient_loss.shape:
+        raise ValueError("The per-token loss and mask must have the same shape (B, T).")
+
+    loss_mask = mask.to(dtype=per_token_policy_gradient_loss.dtype)
+    response_lengths = loss_mask.sum(dim=-1)
+    masked_losses = per_token_policy_gradient_loss.masked_fill(loss_mask == 0, 0.0)
+    sequence_losses = masked_losses.sum(dim=-1) / response_lengths.clamp_min(1)
+    batch_size = per_token_policy_gradient_loss.shape[0]
+    return sequence_losses.sum() / max(batch_size, 1)
