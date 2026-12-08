@@ -21,16 +21,33 @@ def tokenize_prompt_and_output(
     if len(prompt_strs) != len(output_strs):
         raise ValueError("Each prompt must have a corresponding output.")
     if not prompt_strs:
-        empty = torch.empty((0, 0), dtype=torch.long)
-        return {"input_ids": empty, "labels": empty, "response_mask": empty.bool()}
+        return pack_prompt_and_output_ids([], [], None)
 
     pad_token_id = tokenizer.pad_token_id
-    if not isinstance(pad_token_id, int):
-        raise ValueError("The tokenizer must define an integer pad token ID.")
-
+    if pad_token_id is not None and not isinstance(pad_token_id, int):
+        raise TypeError("pad_token_id must be an integer.")
     #返回BatchEncoding，是transformers库里的类型
     prompt_ids = tokenizer(prompt_strs, add_special_tokens=False)["input_ids"]
     output_ids = tokenizer(output_strs, add_special_tokens=False)["input_ids"]
+    return pack_prompt_and_output_ids(prompt_ids, output_ids, pad_token_id)
+
+
+def pack_prompt_and_output_ids(
+    prompt_ids: list[list[int]],
+    output_ids: list[list[int]],
+    pad_token_id: int | None,
+) -> dict[str, torch.Tensor]:
+    """Pack token IDs into shifted labels and a response mask without re-tokenizing."""
+    if len(prompt_ids) != len(output_ids):
+        raise ValueError("Each prompt must have a corresponding output.")
+    if not prompt_ids:
+        empty = torch.empty((0, 0), dtype=torch.long)
+        return {"input_ids": empty, "labels": empty, "response_mask": empty.bool()}
+    if pad_token_id is None:
+        raise ValueError("The tokenizer must define a pad token ID.")
+    if not isinstance(pad_token_id, int):
+        raise TypeError("pad_token_id must be an integer.")
+
     sequences = [
         torch.tensor(prompt + output, dtype=torch.long)
         for prompt, output in zip(prompt_ids, output_ids, strict=True)
@@ -55,7 +72,7 @@ def get_response_log_probs(
     logits = model(input_ids=input_ids).logits
     #合并前两维，再切分
     logit_chunks = logits.flatten(0, 1).split(_SCORING_CHUNK_SIZE)
-    #没计算分数的lable，同样展平
+    # 同样展平标签，使它与分块后的 logits 对齐。
     label_chunks = labels.reshape(-1).split(_SCORING_CHUNK_SIZE)
     needs_grad = torch.is_grad_enabled() and logits.requires_grad
     label_log_probs = []
@@ -87,7 +104,7 @@ def _score_logit_chunk(
 ) -> tuple[torch.Tensor, torch.Tensor | None]:
     if logits.dtype in (torch.float16, torch.bfloat16):
         logits = logits.float()
-    # Center first so subtracting the normalizer remains accurate for large common offsets.
+    # 先减去每行的最大值，避免 logits 有较大的共同偏移时丢失精度。
     centered = logits - logits.detach().amax(dim=-1, keepdim=True)
     log_normalizer = centered.logsumexp(dim=-1)
     label_log_probs = centered.gather(dim=-1, index=labels[:, None]).squeeze(-1) - log_normalizer
@@ -95,7 +112,7 @@ def _score_logit_chunk(
     entropy = None
     if return_token_entropy:
         with torch.no_grad():
-            # Compute the expectation as a dot product. Impossible tokens have zero weight.
+            # 用点积计算期望。概率为零的词元权重也为零。
             finite_logits = centered.clamp_min(torch.finfo(centered.dtype).min)
             with torch.autocast(device_type=centered.device.type, enabled=False):
                 weighted_logits = torch.bmm(centered.exp().unsqueeze(1), finite_logits.unsqueeze(-1)).flatten()
@@ -155,7 +172,6 @@ def compute_group_normalized_rewards(
     advantages = ((grouped_rewards - group_means) / scale).masked_fill(zero_std_groups, 0.0)
 
     metadata = {
-        "reward_mean": raw_rewards.mean().item(),
         "reward_min": raw_rewards.min().item(),
         "reward_max": raw_rewards.max().item(),
         "zero_std_group_fraction": zero_std_groups.float().mean().item(),#组内完全相同的题目占比
@@ -205,3 +221,144 @@ def aggregate_loss_across_microbatch(
     sequence_losses = masked_losses.sum(dim=-1) / response_lengths.clamp_min(1)
     batch_size = per_token_policy_gradient_loss.shape[0]
     return sequence_losses.sum() / max(batch_size, 1)
+
+#字符串入口
+def grpo_train_step(
+    model: torch.nn.Module,
+    tokenizer: PreTrainedTokenizerBase,
+    optimizer: torch.optim.Optimizer,
+    gradient_accumulation_steps: int,
+    max_grad_norm: float | None,
+    reward_fn: Callable[[str, str], dict[str, float]],
+    repeated_prompts: list[str],
+    rollout_responses: list[str],
+    repeated_ground_truths: list[str],
+    group_size: int,
+    baseline: Literal["mean", "none"] = "mean",
+    advantage_eps: float = 1e-6,
+    advantage_normalizer: Literal["std", "none", "mean"] = "std",
+    importance_reweighting_method: Literal["none", "noclip", "grpo", "gspo"] = "none",
+    old_log_probs: torch.Tensor | None = None,
+    cliprange: float | None = None,
+    loss_normalization: Literal["sequence", "constant"] = "sequence",
+    normalization_constant: int | None = None,
+) -> tuple[torch.Tensor, dict[str, torch.Tensor | float]]:
+    """Tokenize string rollouts and run an on-policy GRPO update."""
+    tokens = tokenize_prompt_and_output(repeated_prompts, rollout_responses, tokenizer)
+    return grpo_train_step_from_tensors(
+        model, optimizer, gradient_accumulation_steps, max_grad_norm, reward_fn,
+        rollout_responses, repeated_ground_truths, group_size,
+        input_ids=tokens["input_ids"], labels=tokens["labels"], response_mask=tokens["response_mask"],
+        baseline=baseline, advantage_eps=advantage_eps, advantage_normalizer=advantage_normalizer,
+        importance_reweighting_method=importance_reweighting_method, loss_normalization=loss_normalization,
+    )
+
+
+def grpo_train_step_from_tensors(
+    model: torch.nn.Module,
+    optimizer: torch.optim.Optimizer,
+    gradient_accumulation_steps: int,
+    max_grad_norm: float | None,
+    reward_fn: Callable[[str, str], dict[str, float]],
+    rollout_responses: list[str],
+    repeated_ground_truths: list[str],
+    group_size: int,
+    *,
+    input_ids: torch.Tensor,
+    labels: torch.Tensor,
+    response_mask: torch.Tensor,
+    baseline: Literal["mean", "none"] = "mean",
+    advantage_eps: float = 1e-6,
+    advantage_normalizer: Literal["std", "none", "mean"] = "std",
+    importance_reweighting_method: Literal["none", "noclip", "grpo", "gspo"] = "none",
+    loss_normalization: Literal["sequence", "constant"] = "sequence",
+) -> tuple[torch.Tensor, dict[str, torch.Tensor | float]]:
+    """Update on-policy GRPO from informative microbatches and return per-rollout scores."""
+    if importance_reweighting_method != "none" or loss_normalization != "sequence":
+        raise NotImplementedError("The training step supports on-policy loss with sequence normalization.")
+    batch_size = len(rollout_responses)
+    if batch_size != len(repeated_ground_truths):
+        raise ValueError("Responses and ground truths must have the same length.")
+    if input_ids.ndim != 2 or input_ids.shape != labels.shape or input_ids.shape != response_mask.shape:
+        raise ValueError("Input IDs, labels, and response mask must have the same shape (B, T).")
+    if input_ids.size(0) != batch_size:
+        raise ValueError("The token batch must have one row per rollout response.")
+    if not 1 <= gradient_accumulation_steps <= batch_size:
+        raise ValueError("gradient_accumulation_steps must be between 1 and the rollout batch size.")
+    if group_size <= 0 or batch_size % group_size != 0:
+        raise ValueError("group_size must be positive and divide the rollout batch size.")
+
+    #回答的评分，答对还是答错
+    raw_rewards, reward_metrics = compute_rollout_rewards(reward_fn, rollout_responses, repeated_ground_truths)
+    advantages, group_metrics = compute_group_normalized_rewards(
+        raw_rewards, group_size, baseline, advantage_eps, advantage_normalizer
+    )
+    device = next(model.parameters()).device
+    response_mask = response_mask.bool()
+    steps = gradient_accumulation_steps
+    sequence_length = input_ids.size(1)
+    # 词元维度长度为零时，没有可打分的位置。
+    microbatch_widths = [0] * steps
+    if sequence_length:
+        positions = torch.arange(1, sequence_length + 1, device=response_mask.device)
+        response_ends = torch.where(response_mask, positions, 0).amax(dim=1)
+        # 微批次的掩码全为零时保留一列，使其梯度贡献为零。
+        microbatch_widths = torch.stack([ends.max() for ends in response_ends.tensor_split(steps)]).clamp_min(1).tolist()
+    microbatches = zip(
+        input_ids.tensor_split(steps),
+        labels.tensor_split(steps),
+        response_mask.tensor_split(steps),
+        advantages.tensor_split(steps),
+        microbatch_widths,
+        strict=True,
+    )
+
+    model.train()
+    batch_loss = torch.zeros((), device=device)
+    entropy_sum = torch.zeros_like(batch_loss)
+    response_token_count = torch.zeros((), device=device, dtype=torch.long)
+    did_backward = False
+    grad_norm = None
+    try:
+        for batch_inputs, batch_labels, batch_mask, microbatch_advantages, width in microbatches:
+            if width == 0 or not microbatch_advantages.any().item():
+                continue
+            batch_inputs = batch_inputs[:, :width].to(device)
+            batch_labels = batch_labels[:, :width].to(device)
+            batch_mask = batch_mask[:, :width].to(device)
+            scores = get_response_log_probs(model, batch_inputs, batch_labels, return_token_entropy=True)
+            token_loss, _ = compute_policy_gradient_loss(
+                microbatch_advantages.to(device), scores["log_probs"], importance_reweighting_method
+            )
+            microbatch_loss = aggregate_loss_across_microbatch(token_loss, batch_mask, loss_normalization)
+            # 按微批次占整批的比例加权，使各片段的损失之和等于整批均值。
+            scaled_loss = microbatch_loss * (batch_inputs.size(0) / batch_size)
+            scaled_loss.backward()
+            did_backward = True
+            batch_loss = batch_loss + scaled_loss.detach()
+            entropy_sum = entropy_sum + scores["token_entropy"].masked_fill(~batch_mask, 0.0).sum()
+            response_token_count = response_token_count + batch_mask.sum()
+
+        if did_backward:
+            if max_grad_norm is None:
+                grads = [grad for param in model.parameters() if (grad := param.grad) is not None]
+                grad_norm = torch.nn.utils.get_total_norm(grads)
+            else:
+                grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            optimizer.step()
+    finally:
+        optimizer.zero_grad(set_to_none=True)
+
+    # 没有统计到回答词元时，熵的均值为 NaN（0 / 0）。
+    token_entropy = entropy_sum / response_token_count
+    metadata: dict[str, torch.Tensor | float] = {
+        **group_metrics,
+        **reward_metrics,
+        "raw_rewards": raw_rewards,
+        "advantages": advantages,
+        "loss": batch_loss.item(),
+        "grad_norm": grad_norm.item() if grad_norm is not None else 0.0,
+        "token_entropy": token_entropy.item(),
+        "optimizer_step_skipped": not did_backward,
+    }
+    return batch_loss, metadata
