@@ -154,9 +154,13 @@ def compute_group_normalized_rewards(
     advantage_eps: float = 1e-6,
     advantage_normalizer: Literal["std", "none", "mean"] = "std",
 ) -> tuple[torch.Tensor, dict[str, float]]:
-    """Center each group's rewards and scale them by its sample standard deviation."""
-    if baseline != "mean" or advantage_normalizer != "std":
-        raise NotImplementedError("Only baseline='mean' with advantage_normalizer='std' is supported.")
+    """Compute per-group advantages using the requested baseline and normalizer."""
+    if baseline not in ("mean", "none"):
+        raise ValueError(f"Unsupported baseline: {baseline!r}.")
+    if advantage_normalizer not in ("std", "none", "mean"):
+        raise ValueError(f"Unsupported advantage_normalizer: {advantage_normalizer!r}.")
+    if baseline == "none" and advantage_normalizer == "std":
+        raise ValueError("baseline='none' cannot be combined with advantage_normalizer='std'.")
 
     grouped_rewards = raw_rewards.reshape(-1, group_size)
     #每组只有一条回答时
@@ -168,8 +172,16 @@ def compute_group_normalized_rewards(
 
     #计算优势
     zero_std_groups = group_stds == 0
-    scale = (group_stds + advantage_eps).masked_fill(zero_std_groups, 1.0)
-    advantages = ((grouped_rewards - group_means) / scale).masked_fill(zero_std_groups, 0.0)
+    centered = grouped_rewards - group_means if baseline == "mean" else grouped_rewards
+
+    if advantage_normalizer == "none":
+        advantages = centered.clone()
+    else:
+        scale = (group_stds if advantage_normalizer == "std" else group_means) + advantage_eps
+        advantages = centered / scale
+
+    if baseline == "mean":
+        advantages = advantages.masked_fill(zero_std_groups, 0.0)
 
     metadata = {
         "reward_min": raw_rewards.min().item(),
@@ -206,18 +218,22 @@ def aggregate_loss_across_microbatch(
     loss_normalization: Literal["sequence", "constant"] = "sequence",
     normalization_constant: int | None = None,
 ) -> torch.Tensor:
-    """Average over response tokens and then all sequences, counting empty responses as zero.
+    """Aggregate masked per-token losses via sequence averaging or constant normalization.
 
     The response mask is binary.
     """
-    if loss_normalization != "sequence":
-        raise NotImplementedError("Only loss_normalization='sequence' is supported.")
+    if loss_normalization not in ("sequence", "constant"):
+        raise ValueError(f"Unsupported loss_normalization: {loss_normalization!r}.")
     if per_token_policy_gradient_loss.ndim != 2 or mask.shape != per_token_policy_gradient_loss.shape:
         raise ValueError("The per-token loss and mask must have the same shape (B, T).")
 
-    loss_mask = mask.to(dtype=per_token_policy_gradient_loss.dtype)
-    response_lengths = loss_mask.sum(dim=-1)
-    masked_losses = per_token_policy_gradient_loss.masked_fill(loss_mask == 0, 0.0)
+    masked_losses = per_token_policy_gradient_loss.masked_fill(mask == 0, 0.0)
+    if loss_normalization == "constant":
+        if normalization_constant is None or normalization_constant <= 0:
+            raise ValueError("normalization_constant must be positive when loss_normalization='constant'.")
+        return masked_losses.sum() / normalization_constant
+
+    response_lengths = mask.to(dtype=per_token_policy_gradient_loss.dtype).sum(dim=-1)
     sequence_losses = masked_losses.sum(dim=-1) / response_lengths.clamp_min(1)
     batch_size = per_token_policy_gradient_loss.shape[0]
     return sequence_losses.sum() / max(batch_size, 1)
@@ -250,8 +266,17 @@ def grpo_train_step(
         rollout_responses, repeated_ground_truths, group_size,
         input_ids=tokens["input_ids"], labels=tokens["labels"], response_mask=tokens["response_mask"],
         baseline=baseline, advantage_eps=advantage_eps, advantage_normalizer=advantage_normalizer,
-        importance_reweighting_method=importance_reweighting_method, loss_normalization=loss_normalization,
+        importance_reweighting_method=importance_reweighting_method,
+        loss_normalization=loss_normalization, normalization_constant=normalization_constant,
     )
+
+
+def _compute_microbatch_widths(response_mask: torch.Tensor, num_microbatches: int) -> list[int]:
+    """Return each microbatch's minimal sequence width covering all response tokens."""
+    positions = torch.arange(1, response_mask.size(1) + 1, device=response_mask.device)
+    response_ends = torch.where(response_mask, positions, 0).amax(dim=1)
+    # 微批次的掩码全为零时保留一列，使其梯度贡献为零。
+    return torch.stack([ends.max() for ends in response_ends.tensor_split(num_microbatches)]).clamp_min(1).tolist()
 
 
 def grpo_train_step_from_tensors(
@@ -272,10 +297,15 @@ def grpo_train_step_from_tensors(
     advantage_normalizer: Literal["std", "none", "mean"] = "std",
     importance_reweighting_method: Literal["none", "noclip", "grpo", "gspo"] = "none",
     loss_normalization: Literal["sequence", "constant"] = "sequence",
+    normalization_constant: int | None = None,
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor | float]]:
-    """Update on-policy GRPO and measure entropy on the full rollout batch."""
-    if importance_reweighting_method != "none" or loss_normalization != "sequence":
-        raise NotImplementedError("The training step supports on-policy loss with sequence normalization.")
+    """Update on-policy GRPO (pruning zero-advantage sequences from backward) and measure full-batch entropy."""
+    if importance_reweighting_method != "none":
+        raise NotImplementedError("Only importance_reweighting_method='none' is supported.")
+    if loss_normalization not in ("sequence", "constant"):
+        raise ValueError(f"Unsupported loss_normalization: {loss_normalization!r}.")
+    if loss_normalization == "constant" and (normalization_constant is None or normalization_constant <= 0):
+        raise ValueError("normalization_constant must be positive when loss_normalization='constant'.")
     batch_size = len(rollout_responses)
     if batch_size != len(repeated_ground_truths):
         raise ValueError("Responses and ground truths must have the same length.")
@@ -295,23 +325,48 @@ def grpo_train_step_from_tensors(
     )
     device = next(model.parameters()).device
     response_mask = response_mask.bool()
-    steps = gradient_accumulation_steps
     sequence_length = input_ids.size(1)
-    # 词元维度长度为零时，没有可打分的位置。
-    microbatch_widths = [0] * steps
-    if sequence_length:
-        positions = torch.arange(1, sequence_length + 1, device=response_mask.device)
-        response_ends = torch.where(response_mask, positions, 0).amax(dim=1)
-        # 微批次的掩码全为零时保留一列，使其梯度贡献为零。
-        microbatch_widths = torch.stack([ends.max() for ends in response_ends.tensor_split(steps)]).clamp_min(1).tolist()
-    microbatches = zip(
-        input_ids.tensor_split(steps),
-        labels.tensor_split(steps),
-        response_mask.tensor_split(steps),
-        advantages.tensor_split(steps),
-        microbatch_widths,
-        strict=True,
-    )
+    max_microbatch_size = (batch_size + gradient_accumulation_steps - 1) // gradient_accumulation_steps
+
+    # 序列级筛掉优势为 0 的回答，不参与反向传播；保持单次微批上限不变并按保留条数重算累积步数。
+    active_mask = advantages != 0
+    active_count = int(active_mask.sum().item())
+    if active_count > 0 and sequence_length > 0:
+        active_inputs = input_ids[active_mask.to(input_ids.device)]
+        active_labels = labels[active_mask.to(labels.device)]
+        active_response_mask = response_mask[active_mask.to(response_mask.device)]
+        active_advantages = advantages[active_mask]
+        active_steps = (active_count + max_microbatch_size - 1) // max_microbatch_size
+        active_widths = _compute_microbatch_widths(active_response_mask, active_steps)
+        active_microbatches = zip(
+            active_inputs.tensor_split(active_steps),
+            active_labels.tensor_split(active_steps),
+            active_response_mask.tensor_split(active_steps),
+            active_advantages.tensor_split(active_steps),
+            active_widths,
+            strict=True,
+        )
+    else:
+        active_microbatches = ()
+
+    # 被筛掉的序列按同样上限切分，在 no_grad 下只做前向以补齐整批熵统计。
+    inactive_mask = ~active_mask
+    inactive_count = batch_size - active_count
+    if inactive_count > 0 and sequence_length > 0:
+        inactive_inputs = input_ids[inactive_mask.to(input_ids.device)]
+        inactive_labels = labels[inactive_mask.to(labels.device)]
+        inactive_response_mask = response_mask[inactive_mask.to(response_mask.device)]
+        inactive_steps = (inactive_count + max_microbatch_size - 1) // max_microbatch_size
+        inactive_widths = _compute_microbatch_widths(inactive_response_mask, inactive_steps)
+        inactive_microbatches = zip(
+            inactive_inputs.tensor_split(inactive_steps),
+            inactive_labels.tensor_split(inactive_steps),
+            inactive_response_mask.tensor_split(inactive_steps),
+            inactive_widths,
+            strict=True,
+        )
+    else:
+        inactive_microbatches = ()
 
     model.train()
     batch_loss = torch.zeros((), device=device)
@@ -320,28 +375,38 @@ def grpo_train_step_from_tensors(
     did_backward = False
     grad_norm = None
     try:
-        for batch_inputs, batch_labels, batch_mask, microbatch_advantages, width in microbatches:
-            if width == 0:
-                continue
+        for batch_inputs, batch_labels, batch_mask, microbatch_advantages, width in active_microbatches:
             batch_inputs = batch_inputs[:, :width].to(device)
             batch_labels = batch_labels[:, :width].to(device)
             batch_mask = batch_mask[:, :width].to(device)
-            has_advantage = bool(microbatch_advantages.any().item())
-            # 优势全零的微批次只做前向，熵仍覆盖全部回答。
-            with torch.set_grad_enabled(has_advantage):
-                scores = get_response_log_probs(model, batch_inputs, batch_labels, return_token_entropy=True)
-                if has_advantage:
-                    token_loss, _ = compute_policy_gradient_loss(
-                        microbatch_advantages.to(device), scores["log_probs"], importance_reweighting_method
-                    )
-                    microbatch_loss = aggregate_loss_across_microbatch(token_loss, batch_mask, loss_normalization)
-                    # 按微批次占整批的比例加权，使各片段的损失之和等于整批均值。
-                    scaled_loss = microbatch_loss * (batch_inputs.size(0) / batch_size)
-                    scaled_loss.backward()
-                    did_backward = True
-                    batch_loss = batch_loss + scaled_loss.detach()
+            scores = get_response_log_probs(model, batch_inputs, batch_labels, return_token_entropy=True)
+            token_loss, _ = compute_policy_gradient_loss(
+                microbatch_advantages.to(device), scores["log_probs"], importance_reweighting_method
+            )
+            microbatch_loss = aggregate_loss_across_microbatch(
+                token_loss, batch_mask, loss_normalization, normalization_constant
+            )
+            if loss_normalization == "sequence":
+                # sequence 模式先对微批次序列求均值，需乘微批次大小 / 原始 batch_size 拼回整批均值。
+                scaled_loss = microbatch_loss * (batch_inputs.size(0) / batch_size)
+            else:
+                # constant 模式已除以整批共用常数 Z，各微批次直接相加即为整批损失。
+                scaled_loss = microbatch_loss
+            scaled_loss.backward()
+            did_backward = True
+            batch_loss = batch_loss + scaled_loss.detach()
             entropy_sum = entropy_sum + scores["token_entropy"].masked_fill(~batch_mask, 0.0).sum()
             response_token_count = response_token_count + batch_mask.sum()
+
+        # 被筛掉的序列只在 no_grad 下算熵，不产生梯度，且在 optimizer.step() 前保证与训练轮权重一致。
+        with torch.no_grad():
+            for batch_inputs, batch_labels, batch_mask, width in inactive_microbatches:
+                batch_inputs = batch_inputs[:, :width].to(device)
+                batch_labels = batch_labels[:, :width].to(device)
+                batch_mask = batch_mask[:, :width].to(device)
+                scores = get_response_log_probs(model, batch_inputs, batch_labels, return_token_entropy=True)
+                entropy_sum = entropy_sum + scores["token_entropy"].masked_fill(~batch_mask, 0.0).sum()
+                response_token_count = response_token_count + batch_mask.sum()
 
         if did_backward:
             if max_grad_norm is None:
@@ -353,7 +418,7 @@ def grpo_train_step_from_tensors(
     finally:
         optimizer.zero_grad(set_to_none=True)
 
-    # 没有统计到回答词元时，熵的均值为 NaN（0 / 0）。
+    # 熵覆盖整批全部回答词元；没有统计到回答词元时，熵的均值为 NaN（0 / 0）。
     token_entropy = entropy_sum / response_token_count
     metadata: dict[str, torch.Tensor | float] = {
         **group_metrics,
@@ -363,6 +428,7 @@ def grpo_train_step_from_tensors(
         "loss": batch_loss.item() if did_backward else float("nan"),
         "grad_norm": grad_norm.item() if grad_norm is not None else float("nan"),
         "token_entropy": token_entropy.item(),
+        "active_sequence_fraction": active_count / batch_size,
         "optimizer_step_skipped": not did_backward,
     }
     return batch_loss, metadata

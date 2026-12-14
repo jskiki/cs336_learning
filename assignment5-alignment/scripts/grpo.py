@@ -43,6 +43,14 @@ def make_parser(*, require_run_name: bool = False) -> argparse.ArgumentParser:
     parser.add_argument("--group-size", type=int, default=8)
     parser.add_argument("--grad-accum", type=int, default=64)
     parser.add_argument("--max-grad-norm", type=float, default=1.0)
+    parser.add_argument("--baseline", choices=("mean", "none"), default="mean")
+    parser.add_argument("--advantage-normalizer", choices=("std", "none", "mean"), default="std")
+    parser.add_argument("--loss-normalization", choices=("sequence", "constant"), default="sequence")
+    parser.add_argument(
+        "--normalization-constant",
+        type=int,
+        help="Constant normalizer Z for --loss-normalization constant (defaults to rollout_batch_size * max_tokens)",
+    )
     parser.add_argument("--temperature", type=float, default=1.0)
     parser.add_argument("--top-p", type=float, default=1.0)
     parser.add_argument("--max-tokens", type=int, default=512)
@@ -259,6 +267,20 @@ def train(args: argparse.Namespace) -> Path:
     checkpoint_every = args.eval_every if args.checkpoint_every is None else args.checkpoint_every
     if min(args.n_steps, args.n_val, args.eval_every, checkpoint_every, args.log_rollouts_every, args.max_tokens) <= 0:
         raise ValueError("Step counts and validation, checkpoint, generation, and logging settings must be positive.")
+    if args.baseline == "none" and args.advantage_normalizer == "std":
+        raise ValueError("--baseline none cannot be combined with --advantage-normalizer std.")
+    if args.loss_normalization == "constant":
+        normalization_constant = (
+            args.rollout_batch_size * args.max_tokens
+            if args.normalization_constant is None
+            else args.normalization_constant
+        )
+        if normalization_constant <= 0:
+            raise ValueError("normalization-constant must be positive.")
+    else:
+        if args.normalization_constant is not None:
+            raise ValueError("--normalization-constant is only valid with --loss-normalization constant.")
+        normalization_constant = None
     questions_per_step = args.rollout_batch_size // args.group_size
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -290,7 +312,12 @@ def train(args: argparse.Namespace) -> Path:
     checkpoint_path = run_dir / "checkpoint.pt"
     completed_path = run_dir / "completed.json"
     config = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items() if key != "resume"}
-    config.update(run_name=run_name, questions_per_step=questions_per_step, checkpoint_every=checkpoint_every)
+    config.update(
+        run_name=run_name,
+        questions_per_step=questions_per_step,
+        checkpoint_every=checkpoint_every,
+        normalization_constant=normalization_constant,
+    )
     start_step = 0
     checkpoint = None
     gpu_memory_utilization = args.vllm_gpu_memory_utilization
@@ -306,6 +333,10 @@ def train(args: argparse.Namespace) -> Path:
         saved_config = json.loads(config_path.read_text(encoding="utf-8"))
         saved_config.setdefault("checkpoint_every", saved_config["eval_every"])
         saved_config.setdefault("vllm_gpu_memory_utilization", 0.9)
+        saved_config.setdefault("baseline", "mean")
+        saved_config.setdefault("advantage_normalizer", "std")
+        saved_config.setdefault("loss_normalization", "sequence")
+        saved_config.setdefault("normalization_constant", None)
         if gpu_memory_utilization is None:
             gpu_memory_utilization = saved_config["vllm_gpu_memory_utilization"]
         config["vllm_gpu_memory_utilization"] = gpu_memory_utilization
@@ -328,7 +359,12 @@ def train(args: argparse.Namespace) -> Path:
         run_dir.mkdir(parents=True)
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         metrics_path.touch()
-    print(f"Run {run_name}: outputs={run_dir.resolve()}, questions_per_step={questions_per_step}", flush=True)
+    print(
+        f"Run {run_name}: outputs={run_dir.resolve()}, questions_per_step={questions_per_step}, "
+        f"baseline={args.baseline}, advantage_normalizer={args.advantage_normalizer}, "
+        f"loss_normalization={args.loss_normalization}, normalization_constant={normalization_constant}",
+        flush=True,
+    )
 
     policy, tokenizer = get_model_and_tokenizer(args.model_id, "cuda:0")
     if checkpoint is not None:
@@ -413,6 +449,10 @@ def train(args: argparse.Namespace) -> Path:
                         policy, optimizer, args.grad_accum, args.max_grad_norm, reward_fn,
                         [item.text for item in completions], truths, args.group_size,
                         input_ids=batch["input_ids"], labels=batch["labels"], response_mask=batch["response_mask"],
+                        baseline=args.baseline,
+                        advantage_normalizer=args.advantage_normalizer,
+                        loss_normalization=args.loss_normalization,
+                        normalization_constant=normalization_constant,
                     )
                     metrics["time/training"] = perf_counter() - started
                     metrics.update({key: val for key, val in training_metrics.items() if isinstance(val, (float, bool))})
