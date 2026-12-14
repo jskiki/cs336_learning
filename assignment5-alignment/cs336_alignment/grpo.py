@@ -178,7 +178,7 @@ def compute_group_normalized_rewards(
     }
     return advantages.reshape_as(raw_rewards), metadata
 
-
+#计算损失
 def compute_policy_gradient_loss(
     raw_rewards_or_advantages: torch.Tensor,
     policy_log_probs: torch.Tensor,
@@ -199,7 +199,7 @@ def compute_policy_gradient_loss(
 
     return -advantages * policy_log_probs, {}
 
-
+#把一个 microbatch 中每个 token 的策略梯度损失聚合成一个标量 loss，为了缓解显存压力
 def aggregate_loss_across_microbatch(
     per_token_policy_gradient_loss: torch.Tensor,
     mask: torch.Tensor,
@@ -273,7 +273,7 @@ def grpo_train_step_from_tensors(
     importance_reweighting_method: Literal["none", "noclip", "grpo", "gspo"] = "none",
     loss_normalization: Literal["sequence", "constant"] = "sequence",
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor | float]]:
-    """Update on-policy GRPO from informative microbatches and return per-rollout scores."""
+    """Update on-policy GRPO and measure entropy on the full rollout batch."""
     if importance_reweighting_method != "none" or loss_normalization != "sequence":
         raise NotImplementedError("The training step supports on-policy loss with sequence normalization.")
     batch_size = len(rollout_responses)
@@ -321,21 +321,25 @@ def grpo_train_step_from_tensors(
     grad_norm = None
     try:
         for batch_inputs, batch_labels, batch_mask, microbatch_advantages, width in microbatches:
-            if width == 0 or not microbatch_advantages.any().item():
+            if width == 0:
                 continue
             batch_inputs = batch_inputs[:, :width].to(device)
             batch_labels = batch_labels[:, :width].to(device)
             batch_mask = batch_mask[:, :width].to(device)
-            scores = get_response_log_probs(model, batch_inputs, batch_labels, return_token_entropy=True)
-            token_loss, _ = compute_policy_gradient_loss(
-                microbatch_advantages.to(device), scores["log_probs"], importance_reweighting_method
-            )
-            microbatch_loss = aggregate_loss_across_microbatch(token_loss, batch_mask, loss_normalization)
-            # 按微批次占整批的比例加权，使各片段的损失之和等于整批均值。
-            scaled_loss = microbatch_loss * (batch_inputs.size(0) / batch_size)
-            scaled_loss.backward()
-            did_backward = True
-            batch_loss = batch_loss + scaled_loss.detach()
+            has_advantage = bool(microbatch_advantages.any().item())
+            # 优势全零的微批次只做前向，熵仍覆盖全部回答。
+            with torch.set_grad_enabled(has_advantage):
+                scores = get_response_log_probs(model, batch_inputs, batch_labels, return_token_entropy=True)
+                if has_advantage:
+                    token_loss, _ = compute_policy_gradient_loss(
+                        microbatch_advantages.to(device), scores["log_probs"], importance_reweighting_method
+                    )
+                    microbatch_loss = aggregate_loss_across_microbatch(token_loss, batch_mask, loss_normalization)
+                    # 按微批次占整批的比例加权，使各片段的损失之和等于整批均值。
+                    scaled_loss = microbatch_loss * (batch_inputs.size(0) / batch_size)
+                    scaled_loss.backward()
+                    did_backward = True
+                    batch_loss = batch_loss + scaled_loss.detach()
             entropy_sum = entropy_sum + scores["token_entropy"].masked_fill(~batch_mask, 0.0).sum()
             response_token_count = response_token_count + batch_mask.sum()
 
@@ -356,8 +360,8 @@ def grpo_train_step_from_tensors(
         **reward_metrics,
         "raw_rewards": raw_rewards,
         "advantages": advantages,
-        "loss": batch_loss.item(),
-        "grad_norm": grad_norm.item() if grad_norm is not None else 0.0,
+        "loss": batch_loss.item() if did_backward else float("nan"),
+        "grad_norm": grad_norm.item() if grad_norm is not None else float("nan"),
         "token_entropy": token_entropy.item(),
         "optimizer_step_skipped": not did_backward,
     }

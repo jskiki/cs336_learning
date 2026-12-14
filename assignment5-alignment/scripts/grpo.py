@@ -1,0 +1,458 @@
+"""读取配置和数据、加载和同步模型、生成和整理回答、执行训练、跑验证、写日志"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import random
+import sys
+from collections.abc import Callable, Iterable
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from statistics import mean
+from tempfile import TemporaryDirectory
+from time import perf_counter
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import torch
+    from transformers import PreTrainedModel, PreTrainedTokenizerBase
+
+    from cs336_alignment.vllm_utils import VLLMCompletion, VLLMServer
+
+ROOT = Path(__file__).resolve().parents[1]
+PROMPT_DIR = ROOT / "cs336_alignment/prompts"
+DEFAULT_VLLM_GPU_MEMORY_UTILIZATION = 0.8
+RewardFunction = Callable[[str, str], dict[str, float]]
+ROLLOUT_COLUMNS = ("question", "response", "ground_truth", "reward", "format_reward", "answer_reward", "finish_reason")
+
+
+def make_parser(*, require_run_name: bool = False) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model-id", default="allenai/OLMo-2-0425-1B")
+    parser.add_argument("--prompt", default="r1_zero", help="Prompt name or path to a template file")
+    parser.add_argument("--train-path", type=Path, default=Path("data/gsm8k/train.jsonl"))
+    parser.add_argument("--val-path", type=Path, default=Path("data/gsm8k/test.jsonl"))
+    parser.add_argument("--n-train", type=int, default=6400)
+    parser.add_argument("--n-val", type=int, default=1024)
+    parser.add_argument("--n-steps", type=int, default=200)
+    parser.add_argument("--lr", type=float, default=1e-5)
+    parser.add_argument("--rollout-batch-size", type=int, default=256)
+    parser.add_argument("--group-size", type=int, default=8)
+    parser.add_argument("--grad-accum", type=int, default=64)
+    parser.add_argument("--max-grad-norm", type=float, default=1.0)
+    parser.add_argument("--temperature", type=float, default=1.0)
+    parser.add_argument("--top-p", type=float, default=1.0)
+    parser.add_argument("--max-tokens", type=int, default=512)
+    parser.add_argument("--vllm-gpu-memory-utilization", type=float,
+                        help=f"vLLM memory fraction (default for new runs: {DEFAULT_VLLM_GPU_MEMORY_UTILIZATION})")
+    parser.add_argument("--eval-every", type=int, default=10)
+    parser.add_argument("--checkpoint-every", type=int, help="Checkpoint interval (defaults to --eval-every)")
+    parser.add_argument("--log-rollouts-every", type=int, default=40)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--run-name", required=require_run_name)
+    parser.add_argument("--resume", action="store_true", help="Resume the named run from its latest checkpoint")
+    parser.add_argument("--output-dir", type=Path, default=Path("outputs/grpo"), help="Parent directory for runs")
+    parser.add_argument("--wandb-project", default="cs336-a5-grpo")
+    parser.add_argument("--wandb-group", help="Optional W&B group for runs in the same experiment")
+    return parser
+
+
+def read_dataset(path: Path) -> list[tuple[str, str]]:
+    with path.open(encoding="utf-8") as source:
+        examples = [json.loads(line) for line in source]
+    return [(item["question"], item["answer"].rsplit("####", 1)[1].strip()) for item in examples]
+
+
+def resolve_prompt(name: str) -> Path:
+    path = Path(name)
+    if path.is_file():
+        return path
+    if name == "r1_zero_three_shot":
+        name = "r1_zero_three_shot_gsm8k"
+    return PROMPT_DIR / (name if name.endswith(".prompt") else f"{name}.prompt")
+
+
+def new_run_name(seed: int) -> str:
+    stamp = datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d-%H%M%S-%f")
+    return f"grpo-{stamp}-seed{seed}"
+
+
+def write_rows(path: Path, rows: Iterable[dict]) -> None:
+    with path.open("w", encoding="utf-8") as output:
+        for row in rows:
+            output.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def commit_run_outputs(run_dir: Path) -> None:
+    if os.environ.get("MODAL_IS_REMOTE") == "1" and run_dir.resolve().is_relative_to(Path("/root/outputs").resolve()):
+        from cs336_alignment.modal_utils import outputs_volume
+
+        outputs_volume.commit()
+        print("Committed the Modal output volume.", flush=True)
+
+
+def save_checkpoint(
+    run_dir: Path,
+    policy: torch.nn.Module,
+    optimizer: torch.optim.Optimizer,
+    step: int,
+    validation_metrics: dict[str, float],
+) -> float:
+    import torch
+
+    started = perf_counter()
+    device = next(policy.parameters()).device
+    state = {
+        "step": step,
+        "validation_metrics": validation_metrics,
+        "metrics_bytes": (run_dir / "metrics.jsonl").stat().st_size,
+        "model": policy.state_dict(),
+        "optimizer": optimizer.state_dict(),
+        "python_rng": random.getstate(),
+        "torch_rng": torch.get_rng_state(),
+        "cuda_rng": torch.cuda.get_rng_state(device) if device.type == "cuda" else None,
+    }
+    path = run_dir / "checkpoint.pt"
+    temporary_path = path.with_suffix(".tmp")
+    try:
+        torch.save(state, temporary_path)
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+    print(f"Saved {path.name} at rollout step {step}.", flush=True)
+    commit_run_outputs(run_dir)
+    return perf_counter() - started
+
+
+def cleanup_checkpoint(run_dir: Path) -> None:
+    paths = [path for name in ("checkpoint.pt", "checkpoint.tmp") if (path := run_dir / name).exists()]
+    if paths:
+        for path in paths:
+            path.unlink(missing_ok=True)
+        commit_run_outputs(run_dir)
+
+
+def save_final_model(
+    run_dir: Path,
+    policy: PreTrainedModel,
+    tokenizer: PreTrainedTokenizerBase,
+    step: int,
+    validation_metrics: dict[str, float],
+) -> None:
+    final_model = run_dir / "final_model"
+    with TemporaryDirectory(prefix=".final-model-", dir=run_dir) as staging_dir:
+        staged_model = Path(staging_dir) / "final_model"
+        policy.save_pretrained(staged_model)
+        tokenizer.save_pretrained(staged_model)
+        result = {"rollout_step": step, "validation_metrics": validation_metrics}
+        (run_dir / "completed.tmp").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        staged_model.rename(final_model)
+    print(f"Saved final model and tokenizer to {final_model}.", flush=True)
+    mark_completed(run_dir)
+
+
+def mark_completed(run_dir: Path) -> None:
+    marker = run_dir / "completed.json"
+    temporary_path = marker.with_suffix(".tmp")
+    if temporary_path.is_file():
+        # 先提交最终权重和指标，再发布完成标记。中断后可以用 completed.tmp 继续收尾。
+        commit_run_outputs(run_dir)
+        temporary_path.replace(marker)
+    elif not marker.is_file():
+        raise FileNotFoundError(f"Missing completion metadata in {run_dir}.")
+    commit_run_outputs(run_dir)
+    cleanup_checkpoint(run_dir)
+
+
+def rollout_row(question: str, truth: str, completion: VLLMCompletion, rewards: dict[str, float]) -> dict:
+    return {
+        "question": question,
+        "response": completion.text,
+        "ground_truth": truth,
+        "finish_reason": completion.finish_reason,
+        "response_token_count": len(completion.token_ids),
+        **rewards,
+    }
+
+
+def evaluate(
+    server: VLLMServer,
+    examples: list[tuple[str, str]],
+    prompts: list[str],
+    reward_fn: RewardFunction,
+    sampling: dict,
+    output_path: Path,
+) -> dict[str, float]:
+    completions = server.generate_completions(prompts, {**sampling, "n": 1, "seed": 0})
+    rows = [
+        rollout_row(question, truth, result, reward_fn(result.text, truth))
+        for (question, truth), result in zip(examples, completions, strict=True)
+    ]
+    write_rows(output_path, rows)
+    return {
+        "val/reward": mean(row["reward"] for row in rows),
+        "val/format_reward": mean(row["format_reward"] for row in rows),
+        "val/mean_response_length": mean(row["response_token_count"] for row in rows),
+        "val/truncation_fraction": mean(row["finish_reason"] == "length" for row in rows),
+    }
+
+
+def check_prompt_groups(
+    tokenizer: PreTrainedTokenizerBase,
+    prompts: list[str],
+    completions: list[VLLMCompletion],
+    group_size: int,
+) -> list[list[int]]:
+    if len(completions) != len(prompts) * group_size:
+        raise RuntimeError(f"Expected {len(prompts) * group_size} rollouts, got {len(completions)}.")
+
+    # 用返回的 prompt token 作训练输入，用本地分词核对每组属于哪一道题。
+    local_prompt_ids = tokenizer(prompts, add_special_tokens=False)["input_ids"]
+    prompt_ids = []
+    for index, (prompt, local_ids) in enumerate(zip(prompts, local_prompt_ids, strict=True)):
+        group = completions[index * group_size : (index + 1) * group_size]
+        server_ids = group[0].prompt_token_ids
+        if not server_ids or any(item.prompt_token_ids != server_ids for item in group):
+            raise RuntimeError(f"Missing or inconsistent vLLM prompt token IDs in group {index}.")
+        if server_ids != local_ids and server_ids != tokenizer.encode(prompt, add_special_tokens=True):
+            raise RuntimeError(f"vLLM returned unexpected prompt token IDs for group {index}.")
+        prompt_ids.extend([server_ids] * group_size)
+    return prompt_ids
+
+
+def audit_rollout_tokens(tokenizer: PreTrainedTokenizerBase, completions: list[VLLMCompletion]) -> dict[str, float]:
+    decoded = tokenizer.batch_decode(
+        [item.token_ids for item in completions], skip_special_tokens=True, clean_up_tokenization_spaces=False
+    )
+    pairs = list(zip(decoded, completions, strict=True))
+    for index, (text, item) in enumerate(pairs[:3]):
+        print(f"Token audit {index}: decode_tail={text[-120:]!r} text_tail={item.text[-120:]!r}", flush=True)
+    results = {
+        "audit/decode_prefix_mismatch_fraction": mean(not text.startswith(item.text) for text, item in pairs),
+        "audit/answer_tag_mismatch_fraction": mean(
+            ("</answer>" in text) != ("</answer>" in item.text) for text, item in pairs
+        ),
+    }
+    print(f"Token audit: {len(completions)} rollouts in verified prompt order, {results}", flush=True)
+    return results
+
+
+def train(args: argparse.Namespace) -> Path:
+    import torch
+    import wandb  # pyright: ignore[reportMissingImports]
+
+    from cs336_alignment.checkpoint import get_model_and_tokenizer
+    from cs336_alignment.drgrpo_grader import question_only_reward_fn, r1_zero_reward_fn
+    from cs336_alignment.grpo import (
+        grpo_train_step_from_tensors,
+        pack_prompt_and_output_ids,
+    )
+    from cs336_alignment.vllm_utils import VLLMServer
+
+    if args.group_size <= 0 or args.rollout_batch_size % args.group_size:
+        raise ValueError("group-size must be positive and divide rollout-batch-size.")
+    if not 1 <= args.grad_accum <= args.rollout_batch_size:
+        raise ValueError("grad-accum must be between 1 and rollout-batch-size.")
+    checkpoint_every = args.eval_every if args.checkpoint_every is None else args.checkpoint_every
+    if min(args.n_steps, args.n_val, args.eval_every, checkpoint_every, args.log_rollouts_every, args.max_tokens) <= 0:
+        raise ValueError("Step counts and validation, checkpoint, generation, and logging settings must be positive.")
+    questions_per_step = args.rollout_batch_size // args.group_size
+    random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    train_examples = read_dataset(args.train_path)
+    val_examples = read_dataset(args.val_path)
+    if not args.n_steps * questions_per_step <= args.n_train <= len(train_examples):
+        raise ValueError("n-train must cover every rollout step without replacement and fit the training file.")
+    if args.n_val > len(val_examples):
+        raise ValueError("n-val exceeds the validation file size.")
+    random.shuffle(train_examples)
+    train_examples = train_examples[: args.n_train]
+    val_examples = val_examples[: args.n_val]
+
+    prompt_path = resolve_prompt(args.prompt)
+    template = prompt_path.read_text(encoding="utf-8")
+    val_prompts = [template.format(question=question) for question, _ in val_examples]
+    question_only = prompt_path.stem == "question_only"
+    reward_fn = question_only_reward_fn if question_only else r1_zero_reward_fn
+    sampling = {"temperature": args.temperature, "top_p": args.top_p, "max_tokens": args.max_tokens}
+    if not question_only:
+        sampling.update(stop=["</answer>"], include_stop_str_in_output=True)
+
+    if args.resume and not args.run_name:
+        raise ValueError("--resume requires the original --run-name.")
+    run_name = args.run_name or new_run_name(args.seed)
+    run_dir = args.output_dir / run_name
+    metrics_path = run_dir / "metrics.jsonl"
+    config_path = run_dir / "config.json"
+    checkpoint_path = run_dir / "checkpoint.pt"
+    completed_path = run_dir / "completed.json"
+    config = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items() if key != "resume"}
+    config.update(run_name=run_name, questions_per_step=questions_per_step, checkpoint_every=checkpoint_every)
+    start_step = 0
+    checkpoint = None
+    gpu_memory_utilization = args.vllm_gpu_memory_utilization
+    if args.resume:
+        final_model_exists = (run_dir / "final_model").is_dir()
+        if not checkpoint_path.is_file() and not final_model_exists:
+            if completed_path.is_file():
+                raise FileNotFoundError(f"Run {run_name} has a completion marker but no final model or checkpoint in {run_dir}.")
+            raise FileNotFoundError(
+                f"No checkpoint in {run_dir}. Start again without --resume using a new --run-name, "
+                "or move the incomplete run directory aside first."
+            )
+        saved_config = json.loads(config_path.read_text(encoding="utf-8"))
+        saved_config.setdefault("checkpoint_every", saved_config["eval_every"])
+        saved_config.setdefault("vllm_gpu_memory_utilization", 0.9)
+        if gpu_memory_utilization is None:
+            gpu_memory_utilization = saved_config["vllm_gpu_memory_utilization"]
+        config["vllm_gpu_memory_utilization"] = gpu_memory_utilization
+        differences = [key for key in config if config[key] != saved_config.get(key)]
+        if differences:
+            raise ValueError(f"Resume requires the original settings. Changed: {', '.join(differences)}.")
+        if final_model_exists:
+            mark_completed(run_dir)
+            completed_step = json.loads(completed_path.read_text(encoding="utf-8"))["rollout_step"]
+            print(f"Run {run_name} already completed final validation at step {completed_step}.", flush=True)
+            return run_dir
+        checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        start_step = checkpoint["step"]
+        if not checkpoint.get("completed") and metrics_path.stat().st_size < checkpoint["metrics_bytes"]:
+            raise ValueError("metrics.jsonl is shorter than the checkpoint's recorded offset.")
+    else:
+        if gpu_memory_utilization is None:
+            gpu_memory_utilization = DEFAULT_VLLM_GPU_MEMORY_UTILIZATION
+        config["vllm_gpu_memory_utilization"] = gpu_memory_utilization
+        run_dir.mkdir(parents=True)
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        metrics_path.touch()
+    print(f"Run {run_name}: outputs={run_dir.resolve()}, questions_per_step={questions_per_step}", flush=True)
+
+    policy, tokenizer = get_model_and_tokenizer(args.model_id, "cuda:0")
+    if checkpoint is not None:
+        policy.load_state_dict(checkpoint.pop("model"))
+        if checkpoint.get("completed"):
+            save_final_model(run_dir, policy, tokenizer, start_step, checkpoint["validation_metrics"])
+            return run_dir
+    # 策略的训练前向一次处理完整序列，只在 vLLM 生成时缓存 KV。
+    use_cache = policy.config.use_cache
+    policy.config.use_cache = False
+    pad_token_id = tokenizer.pad_token_id
+    if not isinstance(pad_token_id, int):
+        raise TypeError("The tokenizer must define an integer pad token ID.")
+    optimizer = torch.optim.AdamW(policy.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=0.0)
+    if checkpoint is not None:
+        optimizer.load_state_dict(checkpoint.pop("optimizer"))
+        # 丢弃断点之后可能已写入、但将重新执行的指标行。
+        with metrics_path.open("r+b") as metrics_file:
+            metrics_file.truncate(checkpoint["metrics_bytes"])
+        print(f"Resuming {run_name} at rollout step {start_step}.", flush=True)
+    server = VLLMServer(args.model_id, gpu=1, seed=args.seed, gpu_memory_utilization=gpu_memory_utilization)
+    log_name = f"{run_name}-resume-{start_step}" if checkpoint is not None else run_name
+    with wandb.init(project=args.wandb_project, name=log_name, group=args.wandb_group, config=config) as run:
+        run.define_metric("rollout_step")
+        run.define_metric("*", step_metric="rollout_step")
+        try:
+            server.start()
+            server.init_weight_sync("cuda:0")
+            print("vLLM ready; initialized NCCL weight sync.", flush=True)
+            if checkpoint is not None:
+                random.setstate(checkpoint["python_rng"])
+                torch.set_rng_state(checkpoint["torch_rng"])
+                if checkpoint["cuda_rng"] is not None:
+                    torch.cuda.set_rng_state(checkpoint["cuda_rng"], device=next(policy.parameters()).device)
+            for step in range(start_step, args.n_steps + 1):
+                started = perf_counter()
+                server.sync_policy_weights(policy)
+                metrics = {"rollout_step": step, "time/sync": perf_counter() - started}
+                validation_metrics = {}
+                evaluated = False
+                resuming_step = checkpoint is not None and step == start_step
+                if step % args.eval_every == 0 or step == args.n_steps:
+                    if resuming_step and checkpoint is not None and checkpoint["validation_metrics"]:
+                        validation_metrics = {key: value for key, value in checkpoint["validation_metrics"].items()
+                                              if key != "time/eval"}
+                    else:
+                        started = perf_counter()
+                        validation_metrics = evaluate(server, val_examples, val_prompts, reward_fn, sampling,
+                                                      run_dir / f"val_{step}.jsonl")
+                        validation_metrics["time/eval"] = perf_counter() - started
+                        evaluated = True
+                    metrics.update(validation_metrics)
+                    print(f"Step {step} validation: reward={metrics['val/reward']:.4f}, "
+                          f"format={metrics['val/format_reward']:.4f}, "
+                          f"mean_length={metrics['val/mean_response_length']:.1f}", flush=True)
+                if step < args.n_steps:
+                    if step % checkpoint_every == 0 and not resuming_step:
+                        metrics["time/checkpoint"] = save_checkpoint(run_dir, policy, optimizer, step, validation_metrics)
+                    elif evaluated:
+                        commit_run_outputs(run_dir)
+
+                log_table = {}
+                if step < args.n_steps:
+                    start = step * questions_per_step
+                    examples = train_examples[start : start + questions_per_step]
+                    prompts = [template.format(question=question) for question, _ in examples]
+                    repeated_examples = [example for example in examples for _ in range(args.group_size)]
+                    truths = [truth for _, truth in repeated_examples]
+                    started = perf_counter()
+                    completions = server.generate_completions(
+                        prompts, {**sampling, "n": args.group_size, "seed": args.seed * 100_003 + step}
+                    )
+                    metrics["time/generation"] = perf_counter() - started
+                    prompt_ids = check_prompt_groups(tokenizer, prompts, completions, args.group_size)
+                    if step == 0:
+                        metrics.update(audit_rollout_tokens(tokenizer, completions))
+                    batch = pack_prompt_and_output_ids(prompt_ids, [item.token_ids for item in completions], pad_token_id)
+
+                    log_rollouts = step % args.log_rollouts_every == 0
+                    started = perf_counter()
+                    _, training_metrics = grpo_train_step_from_tensors(
+                        policy, optimizer, args.grad_accum, args.max_grad_norm, reward_fn,
+                        [item.text for item in completions], truths, args.group_size,
+                        input_ids=batch["input_ids"], labels=batch["labels"], response_mask=batch["response_mask"],
+                    )
+                    metrics["time/training"] = perf_counter() - started
+                    metrics.update({key: val for key, val in training_metrics.items() if isinstance(val, (float, bool))})
+                    raw_rewards = training_metrics["raw_rewards"]
+                    assert isinstance(raw_rewards, torch.Tensor)
+                    successes = (raw_rewards.reshape(-1, args.group_size) == 1).cumsum(dim=1) > 0
+                    metrics.update({f"train/pass@{k}": value for k, value in
+                                    enumerate(successes.float().mean(dim=0).tolist(), start=1)})
+                    metrics["train/mean_response_length"] = mean(len(item.token_ids) for item in completions)
+                    metrics["train/truncation_fraction"] = mean(item.finish_reason == "length" for item in completions)
+                    if log_rollouts:
+                        rows = [
+                            {**rollout_row(question, truth, item, reward_fn(item.text, truth)), "token_ids": item.token_ids}
+                            for (question, truth), item in zip(repeated_examples, completions, strict=True)
+                        ]
+                        write_rows(run_dir / f"rollouts_{step}.jsonl", rows)
+                        log_table["train/rollouts"] = wandb.Table(
+                            columns=list(ROLLOUT_COLUMNS), data=[[row[key] for key in ROLLOUT_COLUMNS] for row in rows]
+                        )
+                    print(f"Step {step} training: reward={metrics['reward_mean']:.4f}, "
+                          f"loss={metrics['loss']:.6g}, optimizer_step_skipped={metrics['optimizer_step_skipped']}",
+                          flush=True)
+
+                # JSONL 用 null 保存无定义的指标，W&B 跳过这些值。
+                record = {key: None if isinstance(val, float) and not math.isfinite(val) else val
+                          for key, val in metrics.items()}
+                with metrics_path.open("a", encoding="utf-8") as metrics_file:
+                    metrics_file.write(json.dumps(record, allow_nan=False) + "\n")
+                if step == args.n_steps:
+                    policy.config.use_cache = use_cache
+                    save_final_model(run_dir, policy, tokenizer, step, validation_metrics)
+                run.log({**{key: val for key, val in record.items() if val is not None}, **log_table})
+        finally:
+            server.stop()
+
+    print(f"Finished {run_name}: final validation at step {args.n_steps}, outputs={run_dir.resolve()}", flush=True)
+    return run_dir
+
+
+if __name__ == "__main__":
+    # Modal 镜像挂载源码，直接执行 scripts/grpo.py 时把项目目录加到导入路径。
+    sys.path.insert(0, str(ROOT))
+    train(make_parser().parse_args())

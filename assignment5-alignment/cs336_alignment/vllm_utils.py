@@ -23,6 +23,8 @@ class VLLMCompletion:
     text: str
     token_ids: list[int]
     finish_reason: str | None
+    # Token IDs vLLM actually conditioned on (includes any special tokens it added).
+    prompt_token_ids: list[int] | None = None
 
 
 @dataclass
@@ -46,6 +48,7 @@ class VLLMServer:
 
     def start(self) -> None:
         if self.launch_server:
+            #清理残留的旧的vllm serve进程
             kill_existing_vllm_server(self.port)
             self.process = start_server(
                 model_id=self.model_id,
@@ -215,6 +218,7 @@ def generate_completions(
                 text=choice["text"],
                 token_ids=choice.get("token_ids") or [],
                 finish_reason=choice.get("finish_reason"),
+                prompt_token_ids=choice.get("prompt_token_ids"),
             )
             for choice in choices
         )
