@@ -11,7 +11,7 @@
 | 4.2 节各实现题（分词、对数概率、奖励、组内归一化、损失、汇总、训练步骤） | 代码已完成，`tests/test_grpo.py` 中对应测试通过 |
 | `grpo_experiments_standard_on_policy` | 已完成（§4.3），4 个 seed |
 | `grpo_learning_rate` | 已完成（§4.4），3 个学习率，共 8 次运行 |
-| `grpo_prompt_ablation` | **实验未做**，见文末"待完成" |
+| `grpo_prompt_ablation` | 已完成（§4），2 种新提示各 2 个 seed |
 | `think_about_length_normalization`、`think_about_rft`、`derive_difficulty_reweightings`、`think_about_advantage_normalization` | 已完成（§5，书面题） |
 | 5.x 实现题与 `grpo_experiments_variants_on_policy` | **未做** |
 | `derive_surrogate_objectives`、`think_about_importance_reweighting` | 已完成（§6，书面题） |
@@ -340,6 +340,55 @@ $$
 
 **原始数据**：`outputs/lr_sweep/lr{3e-6,3e-5}-seed{0,1}/`（metrics、验证回答、日志；W&B 离线记录在 `outputs/lr_sweep/wandb/`）。作图脚本：`scripts/plot_lr_sweep.py`，运行方式：`uv run --no-project --with matplotlib --with numpy python scripts/plot_lr_sweep.py . Note/figures`。所有运行都在 A800 单卡上完成，与 §4.3 的 seed 1–3 用同一套代码和环境。
 
+## Problem (grpo_prompt_ablation)：提示消融
+
+**设置**：除了提示和对应的奖励函数，其余超参数都与 §4.3 相同（lr $10^{-5}$，200 个 rollout step，每步 32 道题 × 8 个回答）。
+- `question_only`：只给题目，加一句要求把答案放在 `\boxed{}` 里。用 `question_only_reward_fn` 评分，不设 stop 串。
+- `r1_zero_three_shot`：在 `r1_zero` 前加 3 个解题示例。评分和 stop 串与 `r1_zero` 相同。
+
+两种新提示各跑 2 个 seed（0、1）。`r1_zero` 直接用 §4.3 的 4 个 seed 作对照。
+
+**结果**（验证集 1024 题；"曲线平均"是 21 次验证准确率的平均，相当于曲线下面积；熵和 pass@8 是训练集最后 10 步的平均）：
+
+| 提示 | seed | 第 0 步准确率 | 最终准确率 | 峰值（步） | 首次 ≥25% 的步数 | 曲线平均 | 最终验证平均长度 | 最终截断比例 | 初始熵 → 最终熵 | pass@8 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `r1_zero` | 0–3 | 0.1% | 45.31%–52.05% | 45.31%–52.25% | 30–90 | 25.3%–39.8% | 135–188 | 1.2%–2.7% | 约 1.0 → 0.13–0.17 | 0.76–0.84 |
+| `question_only` | 0 | 0.2% | 43.16% | 45.90%（190） | 90 | 24.1% | 169 | 1.5% | 2.29 → 0.18 | 0.84 |
+| `question_only` | 1 | 0.2% | 30.86% | 30.86%（200） | 180 | 12.0% | 325 | 11.5% | 2.03 → 0.31 | 0.72 |
+| `r1_zero_three_shot` | 0 | 20.5% | 52.15% | 52.15%（200） | 10 | 45.9% | 154 | 3.0% | 0.61 → 0.16 | 0.85 |
+| `r1_zero_three_shot` | 1 | 20.5% | 51.17% | 51.46%（150） | 10 | 45.6% | 144 | 1.9% | 0.56 → 0.15 | 0.83 |
+
+平均最终准确率：`r1_zero_three_shot` **51.7%**（2 个 seed，相差 1.0 个百分点），`r1_zero` **47.9%**（4 个 seed，标准差 2.9），`question_only` **37.0%**（2 个 seed，相差 12.3 个百分点）。
+
+![提示消融](figures/grpo_prompt_ablation.png)
+
+左：每个点是一个 seed 的最终准确率，黑色横线是均值。中：验证准确率曲线。右：验证集平均回答长度。
+
+**分析**：
+
+- **平均奖励最高、方差最低的都是 `r1_zero_three_shot`。** 它的优势主要来自起点：3 个示例让 base 模型一开始就按 `<think> … </think> <answer> … </answer>` 的格式逐步作答，第 0 步准确率就有 20.5%（与 §3 测得的 18.6% 一致）。所以它完全跳过了冷启动：
+  - 200 步里每一步都有梯度更新，而 `r1_zero` 的 4 个 seed 分别跳过了 3–39 步；
+  - 两个 seed 第 10 步就超过 25%，曲线平均约 46%，`r1_zero` 只有 25–40%；
+  - 两个 seed 的曲线几乎重合。`r1_zero` 不同 seed 之间的差异，主要就是冷启动何时结束，three-shot 没有这一段，自然也就没有这部分方差。
+
+  不过最终准确率只比 `r1_zero` 高约 4 个百分点。`r1_zero` 一旦起步也会收敛到 45–52%，两者在第 150 步以后的平台高度相近。所以 three-shot 主要是**更快、更稳**，200 步时的上限只略高一点。
+- **`question_only` 平均最低、方差最大。** 两个 seed 走了完全不同的路：
+  - **seed 0**：前 60 步回答很长（约 430 token），70% 被截断，内容大多是跑题的续写。第 60–100 步，回答缩短到约 200 token，同时学会"先逐步推理、最后写 `The final answer: \boxed{…}`"，准确率从 1.4% 跳到 32%，最终 43.2%，与 `r1_zero` 相差不大。
+  - **seed 1**：第 40 步先塌缩到只写一个 `\boxed{}` 的短答案（约 21 token，格式正确率 99%，准确率 3%），之后又变长到 300–400 token，但养成了**先给答案、再写推理**的习惯：第 200 步的 1024 条验证回答中，有 1022 条以 "The final answer is \boxed{…}" 开头。答案在推理之前就定下来，后面的推理无法帮助得到答案，这很可能是它只有 30.9% 的主要原因。回答又长又会被截断（11.5%），准确率到第 200 步仍在上升。
+
+  `question_only` 只规定了答案的格式，没有规定"先思考再回答"。RL 只奖励最终答案对不对，所以会把采样中偶然出现的任何一种可行写法强化下去。哪种写法先被强化，取决于早期采样的运气，这就是它方差大的原因。`r1_zero` 的模板强制先 `<think>` 后 `<answer>`，从结构上排除了"先答后想"。
+- **其他指标的系统性差异：**
+  - **初始熵**：`question_only` 2.0–2.3 > `r1_zero` 约 1.0 > three-shot 约 0.6。提示约束越少，模型越不确定，越像在随意续写网页文本；示例越多，模型越确定。到训练结束，三者的熵都降到 0.13–0.31，`question_only` seed 1 仍然最高。
+  - **回答长度**：three-shot 和 `r1_zero` 的长度变化平稳（约 100 → 135–190）。`question_only` 波动剧烈（21–431 token），截断比例也明显更高。
+  - **梯度范数**：`question_only` 的中位数是 0.38–0.48，其余提示是 0.56–0.88。这与它的回答更长一致：序列长度归一化下，每个 token 的权重是 1/len。
+  - **墙钟时间**：three-shot 每次约 50 分钟，`question_only` 约 42–48 分钟，`r1_zero` 约 33–46 分钟。three-shot 的提示更长，生成和训练的前向都更慢。
+- **可信度**：
+  - "three-shot 比 `r1_zero` 起步快得多、方差小"这一点很可靠：第 0 步就差了 20 个百分点，两个 seed 的曲线几乎重合。
+  - "three-shot 最终比 `r1_zero` 高 4 个百分点"把握不大：`r1_zero` 自己的 seed 2 也有 52.05%，差距小于 `r1_zero` 内部的波动范围，n=2 也不足以下结论。
+  - "`question_only` 更差、方差更大"方向上可信，两个 seed 都低于 `r1_zero` 的均值，其中一个低得很多。但只有 2 个 seed，均值 37.0% 本身的不确定性很大。
+
+**原始数据**：`outputs/prompt_ablation/`（metrics、验证回答、日志；W&B 离线记录在 `outputs/prompt_ablation/wandb/`）。作图脚本 `scripts/plot_prompt_ablation.py`，运行方式：`uv run --no-project --with matplotlib --with numpy python scripts/plot_prompt_ablation.py . Note/figures`。所有运行都在 A800 单卡上完成，代码版本是第 5 节改动之后的版本（默认参数下与 §4.3 的训练步骤等价；熵仍然在整批回答上统计）。
+
 ---
 
 # §5 强化学习算法变体（书面题）
@@ -538,7 +587,6 @@ $$
 
 以下题目需要新的训练运行，目前**没有数据，不写结论**：
 
-- `grpo_prompt_ablation`：用 `question_only` 和 `r1_zero_three_shot` 两种提示，各跑几个 seed。
 - 5.x 的实现题（Dr. GRPO 和 MaxRL 的组内归一化、常数损失汇总、各变体的训练步骤）和 `grpo_experiments_variants_on_policy`。
 - 6.x 的实现题（异策略损失 noclip/grpo/gspo、异策略训练步骤）和 `grpo_experiments_off_policy`。
 

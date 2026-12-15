@@ -133,6 +133,20 @@
   - 本地数据在 `outputs/lr_sweep/`；作图脚本 `scripts/plot_lr_sweep.py`，图 `Note/figures/grpo_lr_sweep.png`。
   - W&B 离线记录在 `outputs/lr_sweep/wandb/`（`_152840`=3e-5 s0，`_155059`=3e-6 s0，`_161629`=3e-5 s1，`_165159`=3e-6 s1），**还没同步**：`uvx wandb sync outputs/lr_sweep/wandb/offline-run-*`。
 
+- **提示消融（2026-12-14 晚，A800 单卡，`/root/autodl-tmp/run_ablation.sh`）**：
+
+  | 提示 | seed 0 | seed 1 | 平均 |
+  |---|---|---|---|
+  | r1_zero（std200） | 46.68% | 47.75% | 47.9%（4 个 seed） |
+  | question_only | 43.16% | 30.86% | 37.0% |
+  | r1_zero_three_shot | 52.15% | 51.17% | 51.7% |
+
+  - three-shot 第 0 步就有 20.5%，没有冷启动；两个 seed 几乎一样。
+  - question_only seed 1 养成了"先写 \boxed 答案、再推理"的习惯（1022/1024 条），回答长、准确率低。
+  - **three-shot seed 0（52.15%）是目前最好的模型**，最终模型保留在服务器 `outputs/prompt_ablation/r1_zero_three_shot-seed0/final_model`（没有下载到本地）。其余运行的最终模型已删除。
+  - 本地数据 `outputs/prompt_ablation/`；图 `Note/figures/grpo_prompt_ablation.png`；W&B 离线记录在 `outputs/prompt_ablation/wandb/`，**未同步**。
+  - 服务器磁盘：每次运行需要约 18 GB 空闲（checkpoint 约 9 GB，保存时短暂存在两份），最终模型 2.8 GB。运行脚本会在准确率没有超过当前最好成绩时自动删除最终模型（删除路径必须写成绝对路径）。
+
 ## 书面报告（`Note/homework5.md`，2026-12-14）
 
 - 原 `writeup/` 目录已删除，里面的 `homework5.md` 和 `note.md`（空文件）移到了 `Note/`。图片在 `Note/figures/`，作图脚本是 `scripts/plot_std200.py`。
@@ -142,7 +156,8 @@
   - §5 书面题：`think_about_length_normalization`、`think_about_rft`、`derive_difficulty_reweightings`、`think_about_advantage_normalization`；
   - §6 书面题：`derive_surrogate_objectives`、`think_about_importance_reweighting`。
 - 2026-12-14 补充：`grpo_learning_rate`（报告 §4 末尾的新小节，含图和分析）。
-- 待完成：提示消融；第 5、6 节的实现题和实验。
+- 2026-12-14 晚补充：`grpo_prompt_ablation`。第 5 节代码已完成（用户编写，Claude 用朴素参考实现核对了梯度和熵），提交 `de9dbe2`。
+- 待完成：第 5 节实验（16 次运行）；第 6 节的实现题和实验；try_your_own。
 
 ## 下一步
 
