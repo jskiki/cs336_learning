@@ -40,16 +40,27 @@ def make_parser(*, require_run_name: bool = False) -> argparse.ArgumentParser:
     parser.add_argument("--n-steps", type=int, default=200)
     parser.add_argument("--lr", type=float, default=1e-5)
     parser.add_argument("--rollout-batch-size", type=int, default=256)
+    parser.add_argument(
+        "--train-batch-size",
+        type=int,
+        help="Training batch size per optimizer step (defaults to --rollout-batch-size)",
+    )
     parser.add_argument("--group-size", type=int, default=8)
     parser.add_argument("--grad-accum", type=int, default=64)
     parser.add_argument("--max-grad-norm", type=float, default=1.0)
     parser.add_argument("--baseline", choices=("mean", "none"), default="mean")
     parser.add_argument("--advantage-normalizer", choices=("std", "none", "mean"), default="std")
+    parser.add_argument("--importance-reweighting-method", choices=("none", "noclip", "grpo", "gspo"), default="none")
+    parser.add_argument(
+        "--cliprange",
+        type=float,
+        help="Clip parameter epsilon for --importance-reweighting-method grpo or gspo",
+    )
     parser.add_argument("--loss-normalization", choices=("sequence", "constant"), default="sequence")
     parser.add_argument(
         "--normalization-constant",
         type=int,
-        help="Constant normalizer Z for --loss-normalization constant (defaults to rollout_batch_size * max_tokens)",
+        help="Constant normalizer Z for --loss-normalization constant (defaults to train_batch_size * max_tokens)",
     )
     parser.add_argument("--temperature", type=float, default=1.0)
     parser.add_argument("--top-p", type=float, default=1.0)
@@ -248,30 +259,164 @@ def audit_rollout_tokens(tokenizer: PreTrainedTokenizerBase, completions: list[V
     return results
 
 
+def run_rollout_updates(
+    policy: torch.nn.Module,
+    optimizer: torch.optim.Optimizer,
+    batch: dict[str, torch.Tensor],
+    responses: list[str],
+    truths: list[str],
+    reward_fn: RewardFunction,
+    *,
+    group_size: int,
+    train_batch_size: int,
+    grad_accum: int,
+    max_grad_norm: float | None,
+    baseline: str,
+    advantage_normalizer: str,
+    importance_reweighting_method: str,
+    cliprange: float | None,
+    loss_normalization: str,
+    normalization_constant: int | None,
+    shuffle_seed: int,
+) -> tuple[torch.Tensor, dict[str, float | bool | int]]:
+    import torch
+
+    from cs336_alignment.grpo import (
+        compute_group_normalized_rewards,
+        compute_old_log_probs,
+        compute_rollout_rewards,
+        grpo_train_step_from_tensors,
+    )
+
+    rollout_batch_size = len(responses)
+    raw_rewards, reward_metrics = compute_rollout_rewards(reward_fn, responses, truths)
+    advantages, group_metrics = compute_group_normalized_rewards(
+        raw_rewards, group_size, baseline=baseline, advantage_normalizer=advantage_normalizer
+    )
+
+    num_minibatches = rollout_batch_size // train_batch_size
+    input_ids = batch["input_ids"]
+    labels = batch["labels"]
+    response_mask = batch["response_mask"]
+    train_advantages = advantages
+    if num_minibatches > 1:
+        generator = torch.Generator().manual_seed(shuffle_seed)
+        perm = torch.randperm(rollout_batch_size, generator=generator)
+        input_ids = input_ids[perm]
+        labels = labels[perm]
+        response_mask = response_mask[perm]
+        train_advantages = train_advantages[perm]
+
+    # 先打乱，再按与训练完全相同的 minibatch / active 筛选 / 截断宽度计算 old_log_probs，
+    # 消除 bf16 下批次组成与宽度不同引起的 log w 数值漂移（避免 GSPO ε=3e-4 在首份假裁剪）。
+    old_log_probs = None
+    if importance_reweighting_method != "none":
+        old_log_probs = compute_old_log_probs(
+            policy,
+            input_ids,
+            labels,
+            response_mask,
+            train_batch_size=train_batch_size,
+            gradient_accumulation_steps=grad_accum,
+            advantages=train_advantages,
+        )
+
+    step_metrics_list = []
+    for mb_start in range(0, rollout_batch_size, train_batch_size):
+        mb_slice = slice(mb_start, mb_start + train_batch_size)
+        _, mb_metrics = grpo_train_step_from_tensors(
+            policy,
+            optimizer,
+            grad_accum,
+            max_grad_norm,
+            input_ids=input_ids[mb_slice],
+            labels=labels[mb_slice],
+            response_mask=response_mask[mb_slice],
+            advantages=train_advantages[mb_slice],
+            importance_reweighting_method=importance_reweighting_method,
+            old_log_probs=old_log_probs[mb_slice] if old_log_probs is not None else None,
+            cliprange=cliprange,
+            loss_normalization=loss_normalization,
+            normalization_constant=normalization_constant,
+        )
+        step_metrics_list.append(mb_metrics)
+
+    losses = [float(m["loss"]) for m in step_metrics_list if math.isfinite(float(m["loss"]))]
+    grad_norms = [float(m["grad_norm"]) for m in step_metrics_list if math.isfinite(float(m["grad_norm"]))]
+    clip_fractions = [float(m["clip_fraction"]) for m in step_metrics_list if math.isfinite(float(m["clip_fraction"]))]
+    clip_fractions_active = [
+        float(m["clip_fraction_active"]) for m in step_metrics_list if math.isfinite(float(m["clip_fraction_active"]))
+    ]
+    # 首个实际执行更新的 minibatch 仍处于未更新权重 θ_0，用于检验 bf16 / flash-attn 下 w≈1 与是否存在假裁剪。
+    first_executed = next((m for m in step_metrics_list if not bool(m["optimizer_step_skipped"])), None)
+    clip_fraction_first = float(first_executed["clip_fraction_active"]) if first_executed is not None else float("nan")
+    max_abs_log_ratio_first = float(first_executed["max_abs_log_ratio"]) if first_executed is not None else float("nan")
+    total_response_tokens = sum(int(m["response_token_count"]) for m in step_metrics_list)
+    if total_response_tokens > 0:
+        token_entropy = (
+            sum(
+                float(m["token_entropy"]) * int(m["response_token_count"])
+                for m in step_metrics_list
+                if int(m["response_token_count"]) > 0
+            )
+            / total_response_tokens
+        )
+    else:
+        token_entropy = float("nan")
+    num_optimizer_steps = sum(not bool(m["optimizer_step_skipped"]) for m in step_metrics_list)
+
+    summary: dict[str, float | bool | int] = {
+        **group_metrics,
+        **reward_metrics,
+        "loss": mean(losses) if losses else float("nan"),
+        "loss_max": max(losses) if losses else float("nan"),
+        "grad_norm": mean(grad_norms) if grad_norms else float("nan"),
+        "grad_norm_max": max(grad_norms) if grad_norms else float("nan"),
+        "clip_fraction": mean(clip_fractions) if clip_fractions else float("nan"),
+        "clip_fraction_max": max(clip_fractions) if clip_fractions else float("nan"),
+        "clip_fraction_active": mean(clip_fractions_active) if clip_fractions_active else float("nan"),
+        "clip_fraction_active_max": max(clip_fractions_active) if clip_fractions_active else float("nan"),
+        "clip_fraction_first": clip_fraction_first,
+        "max_abs_log_ratio_first": max_abs_log_ratio_first,
+        "token_entropy": token_entropy,
+        "active_sequence_fraction": (advantages != 0).float().mean().item(),
+        "train/num_optimizer_steps": num_optimizer_steps,
+        "optimizer_step_skipped": num_optimizer_steps == 0,
+    }
+    return raw_rewards, summary
+
+
 def train(args: argparse.Namespace) -> Path:
     import torch
     import wandb  # pyright: ignore[reportMissingImports]
 
     from cs336_alignment.checkpoint import get_model_and_tokenizer
     from cs336_alignment.drgrpo_grader import question_only_reward_fn, r1_zero_reward_fn
-    from cs336_alignment.grpo import (
-        grpo_train_step_from_tensors,
-        pack_prompt_and_output_ids,
-    )
+    from cs336_alignment.grpo import pack_prompt_and_output_ids
     from cs336_alignment.vllm_utils import VLLMServer
 
     if args.group_size <= 0 or args.rollout_batch_size % args.group_size:
         raise ValueError("group-size must be positive and divide rollout-batch-size.")
-    if not 1 <= args.grad_accum <= args.rollout_batch_size:
-        raise ValueError("grad-accum must be between 1 and rollout-batch-size.")
+    train_batch_size = args.rollout_batch_size if args.train_batch_size is None else args.train_batch_size
+    if train_batch_size <= 0 or args.rollout_batch_size % train_batch_size:
+        raise ValueError("train-batch-size must be positive and divide rollout-batch-size.")
+    if not 1 <= args.grad_accum <= train_batch_size:
+        raise ValueError("grad-accum must be between 1 and train-batch-size.")
     checkpoint_every = args.eval_every if args.checkpoint_every is None else args.checkpoint_every
     if min(args.n_steps, args.n_val, args.eval_every, checkpoint_every, args.log_rollouts_every, args.max_tokens) <= 0:
         raise ValueError("Step counts and validation, checkpoint, generation, and logging settings must be positive.")
     if args.baseline == "none" and args.advantage_normalizer == "std":
         raise ValueError("--baseline none cannot be combined with --advantage-normalizer std.")
+    if args.importance_reweighting_method in ("grpo", "gspo"):
+        if args.cliprange is None or args.cliprange < 0:
+            raise ValueError(
+                f"--cliprange must be a non-negative float when --importance-reweighting-method is {args.importance_reweighting_method!r}."
+            )
+    elif args.cliprange is not None:
+        raise ValueError("--cliprange is only valid with --importance-reweighting-method 'grpo' or 'gspo'.")
     if args.loss_normalization == "constant":
         normalization_constant = (
-            args.rollout_batch_size * args.max_tokens
+            train_batch_size * args.max_tokens
             if args.normalization_constant is None
             else args.normalization_constant
         )
@@ -281,6 +426,7 @@ def train(args: argparse.Namespace) -> Path:
         if args.normalization_constant is not None:
             raise ValueError("--normalization-constant is only valid with --loss-normalization constant.")
         normalization_constant = None
+    num_minibatches = args.rollout_batch_size // train_batch_size
     questions_per_step = args.rollout_batch_size // args.group_size
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -316,6 +462,7 @@ def train(args: argparse.Namespace) -> Path:
         run_name=run_name,
         questions_per_step=questions_per_step,
         checkpoint_every=checkpoint_every,
+        train_batch_size=train_batch_size,
         normalization_constant=normalization_constant,
     )
     start_step = 0
@@ -333,8 +480,11 @@ def train(args: argparse.Namespace) -> Path:
         saved_config = json.loads(config_path.read_text(encoding="utf-8"))
         saved_config.setdefault("checkpoint_every", saved_config["eval_every"])
         saved_config.setdefault("vllm_gpu_memory_utilization", 0.9)
+        saved_config.setdefault("train_batch_size", saved_config["rollout_batch_size"])
         saved_config.setdefault("baseline", "mean")
         saved_config.setdefault("advantage_normalizer", "std")
+        saved_config.setdefault("importance_reweighting_method", "none")
+        saved_config.setdefault("cliprange", None)
         saved_config.setdefault("loss_normalization", "sequence")
         saved_config.setdefault("normalization_constant", None)
         if gpu_memory_utilization is None:
@@ -361,7 +511,9 @@ def train(args: argparse.Namespace) -> Path:
         metrics_path.touch()
     print(
         f"Run {run_name}: outputs={run_dir.resolve()}, questions_per_step={questions_per_step}, "
+        f"train_batch_size={train_batch_size} ({num_minibatches}x updates/rollout), "
         f"baseline={args.baseline}, advantage_normalizer={args.advantage_normalizer}, "
+        f"importance_reweighting={args.importance_reweighting_method}, cliprange={args.cliprange}, "
         f"loss_normalization={args.loss_normalization}, normalization_constant={normalization_constant}",
         flush=True,
     )
@@ -445,19 +597,27 @@ def train(args: argparse.Namespace) -> Path:
 
                     log_rollouts = step % args.log_rollouts_every == 0
                     started = perf_counter()
-                    _, training_metrics = grpo_train_step_from_tensors(
-                        policy, optimizer, args.grad_accum, args.max_grad_norm, reward_fn,
-                        [item.text for item in completions], truths, args.group_size,
-                        input_ids=batch["input_ids"], labels=batch["labels"], response_mask=batch["response_mask"],
+                    raw_rewards, training_metrics = run_rollout_updates(
+                        policy,
+                        optimizer,
+                        batch,
+                        [item.text for item in completions],
+                        truths,
+                        reward_fn,
+                        group_size=args.group_size,
+                        train_batch_size=train_batch_size,
+                        grad_accum=args.grad_accum,
+                        max_grad_norm=args.max_grad_norm,
                         baseline=args.baseline,
                         advantage_normalizer=args.advantage_normalizer,
+                        importance_reweighting_method=args.importance_reweighting_method,
+                        cliprange=args.cliprange,
                         loss_normalization=args.loss_normalization,
                         normalization_constant=normalization_constant,
+                        shuffle_seed=args.seed * 100_003 + step,
                     )
                     metrics["time/training"] = perf_counter() - started
-                    metrics.update({key: val for key, val in training_metrics.items() if isinstance(val, (float, bool))})
-                    raw_rewards = training_metrics["raw_rewards"]
-                    assert isinstance(raw_rewards, torch.Tensor)
+                    metrics.update(training_metrics)
                     successes = (raw_rewards.reshape(-1, args.group_size) == 1).cumsum(dim=1) > 0
                     metrics.update({f"train/pass@{k}": value for k, value in
                                     enumerate(successes.float().mean(dim=0).tolist(), start=1)})
@@ -472,9 +632,22 @@ def train(args: argparse.Namespace) -> Path:
                         log_table["train/rollouts"] = wandb.Table(
                             columns=list(ROLLOUT_COLUMNS), data=[[row[key] for key in ROLLOUT_COLUMNS] for row in rows]
                         )
-                    print(f"Step {step} training: reward={metrics['reward_mean']:.4f}, "
-                          f"loss={metrics['loss']:.6g}, optimizer_step_skipped={metrics['optimizer_step_skipped']}",
-                          flush=True)
+                    extra_parts = []
+                    if math.isfinite(float(metrics["clip_fraction_active"])):
+                        extra_parts.append(
+                            f"clip_active={metrics['clip_fraction_active']:.4f} "
+                            f"(first={metrics['clip_fraction_first']:.4f})"
+                        )
+                    if math.isfinite(float(metrics["max_abs_log_ratio_first"])):
+                        extra_parts.append(f"max_|log_w|_first={metrics['max_abs_log_ratio_first']:.2e}")
+                    extra_str = (", " + ", ".join(extra_parts)) if extra_parts else ""
+                    print(
+                        f"Step {step} training: reward={metrics['reward_mean']:.4f}, "
+                        f"loss={metrics['loss']:.6g}{extra_str}, "
+                        f"updates={metrics['train/num_optimizer_steps']}/{num_minibatches}, "
+                        f"optimizer_step_skipped={metrics['optimizer_step_skipped']}",
+                        flush=True,
+                    )
 
                 # JSONL 用 null 保存无定义的指标，W&B 跳过这些值。
                 record = {key: None if isinstance(val, float) and not math.isfinite(val) else val
