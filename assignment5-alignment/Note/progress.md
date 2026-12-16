@@ -1,4 +1,4 @@
-# 作业五进度说明（截至 2026-12-08）
+# 作业五进度说明（截至 2026-12-16 10:30）
 
 给新会话接手用。讲义以英文 PDF `cs336_spring2026_assignment5_alignment.pdf` 为准；
 `cs336_spring2026_assignment5_alignment_zh-CN.md` 是中文译本，未逐句核对。
@@ -159,18 +159,101 @@
 - 2026-12-14 晚补充：`grpo_prompt_ablation`。第 5 节代码已完成（用户编写，Claude 用朴素参考实现核对了梯度和熵），提交 `de9dbe2`。
 - 待完成：第 5 节实验（16 次运行）；第 6 节的实现题和实验；try_your_own。
 
-## 下一步
+## 当前状态与交接（2026-12-15 16:30，新会话从这里接着做）
 
-1. **4.3 节训练脚本 `scripts/grpo.py`**（作业题 `grpo_experiments_standard_on_policy`）：
-   - 讲义给的超参数：
-     - n_train=6400，n_val=1024，200 个 rollout 步，lr=1e-5；
-     - rollout 批大小 = 训练批大小 = 256（32 道题 × 8 个回答），梯度累积 32 步；
-     - 采样 temperature 1.0、max_tokens 512、stop `</answer>`；
-     - max_grad_norm 1.0，AdamW(betas=(0.9, 0.95), weight_decay=0)。
-   - 使用零样本 r1_zero prompt；训练集用 `data/gsm8k/train.jsonl`，验证集用 test.jsonl。
-   - 每 10 步在 1024 条验证题上评测；每 40 步把训练 rollout 记录到 wandb。
-   - 先跑约 50 步，确认验证奖励在上升；之后用 4 个 seed 正式跑。要求 4 个 seed 的平均验证准确率 ≥ 25%。
-   - 需要记录到 wandb 的指标：loss、梯度范数、token 熵、训练奖励（总奖励和格式奖励）、验证准确率。
-   - 训练起点的准确率接近 0，前几步大部分组全错、没有梯度，这是正常的。
-2. **4.1 节推导题 `baseline_calcs`**（尚未做）。
-3. 之后进入第 5 节（Dr. GRPO、RFT、MaxRL）和第 6 节（off-policy、GSPO）。
+### 2026-12-16 换机器：A800 实例停用，数据已全部拉回本地
+- 实验数据：`outputs/grpo_a800`、`lr_sweep`、`prompt_ablation`、`variants`（含 `dr_grpo-seed3-rerun`）。已用 rsync 核对，与服务器一致。
+- 模型：
+  - `outputs/models/grpo-three-shot-seed0/`（52.15%，目前最好）；
+  - `outputs/models/grpo-std200-seed2/`（52.05%）。
+  - 两者的 sha256 都和服务器一致。
+- `outputs/a800_misc/`：
+  - 9 个原先本地没有的 W&B 离线记录（12-14 的冒烟测试，12-16 的 gspo 冒烟测试）；
+  - `smoke5/6/6b` 的输出；
+  - 队列日志、环境安装日志；
+  - `server_scripts/`：所有 run_*.sh、env.sh、诊断脚本。
+- 没有拉回：hf-cache（OLMo 原始权重，可以重新下载）和 .venv。新机器需要重新配置环境，参考 `server_scripts/env.sh`、`dl*.sh`，以及上面写的安装方式。
+- 第 6 节正式实验（16 次运行，每次约 45 分钟）还没开始，要在新机器上跑。
+
+### A800 服务器（克隆后的新实例，已停用）
+- ssh 别名仍是 `a800new`，已改指向新实例：`connect.nma1.seetacloud.com`，端口 **29476**（原实例 38350 已废弃，`~/.ssh/config` 里有注释）。密钥免密登录可用。
+- 服务器没有系统 python3，要用 `/root/autodl-tmp/a5/.venv/bin/python`；生成脚本请在本地写好再 `scp` 上去。
+- 同步代码（只传代码，不传数据）：
+  `rsync -az --exclude .venv --exclude outputs --exclude wandb --exclude data --exclude '*.egg-info' --exclude __pycache__ --exclude .pytest_cache --exclude Note --exclude experiments --exclude '*.pdf' --exclude .DS_Store ./ a800new:/root/autodl-tmp/a5/`，之后用 md5 核对 `cs336_alignment/grpo.py`、`scripts/grpo.py`。
+- **W&B 在服务器上返回 403**，一律 `WANDB_MODE=offline`（env.sh 已设），离线记录拉回本地后用户自己 `uvx wandb sync`。
+- 启动长任务：`(setsid nohup bash xxx.sh > log 2>&1 < /dev/null &)`；进程忽略 SIGHUP，关掉 Claude 不影响。
+- **删除命令必须写成绝对路径**（含变量的 `rm -rf $O/...` 会被安全检查拦下）。
+- 磁盘：50 GB，现在约 27 GB 空闲。每次运行需约 18 GB 空闲（checkpoint 约 9 GB，保存时短暂两份），最终模型 2.8 GB。运行脚本在最终准确率 ≤ 当前最好成绩时自动删除最终模型（用户已同意此规则）。
+- **目前最好的模型**：three-shot seed 0（52.15%），只在服务器 `outputs/prompt_ablation/r1_zero_three_shot-seed0/final_model`；std200 seed 2（52.05%）在本地 `outputs/models/grpo-std200-seed2/`。
+
+### 第 5 节实验（已完成，2026-12-15 11:57–21:15，已写进报告）
+- 4 个变体 × 4 个 seed，全部完成，没有报错。最终模型都没有超过 52.15%，已经全部自动删除。
+- 最终准确率：
+
+  | 变体 | 各 seed 结果 | 均值 | 标准差 |
+  |---|---|---|---|
+  | GRPO_constant | 48.44 / 48.34 / 50.98 / 48.73 | 49.12% | 1.25 |
+  | Dr_GRPO | 47.85 / 47.27 / 49.61 / 6.35 | 37.77%（中位数 47.56%） | 20.97 |
+  | RFT | 47.95 / 46.97 / 44.04 / 41.99 | 45.24% | 2.73 |
+  | MaxRL | 45.80 / 48.14 / 49.02 / 47.17 | 47.53% | 1.38 |
+
+- dr_grpo-seed3 不是发散，而是长推理样本被彻底淘汰，陷入吸收态：第 50 步起验证集长回答（>40 token）占比一直为 0，短答案只有 4%–6% 准确率。
+  - 19 次运行中有 8 次经历过短答案阶段，其余 7 次都走了出来，起步前长回答剩得越少，走出来越晚。
+  - 假说：不同变体给难题组和易题组的相对权重不同，Dr_GRPO 对难题组（多为长推理答对）的偏向最弱。证据很弱，只有 1 次失败。
+  - **重跑（2026-12-16 10:42–11:10，同配置，`dr_grpo-seed3-rerun`）**：最终 44.82%，第 110 步越过 25%，说明原运行的失败主要是偶然。训练不是确定性的：第 1 步梯度逐位相同，但第 10 步验证回答只有 622/1024 条相同。数据在 `outputs/variants/dr_grpo-seed3-rerun/`，W&B 离线记录是 `offline-run-20261216_104237`。
+  - 详细分析在报告 §5「`Dr_GRPO` 在 seed 3 上为什么失败」，配图 `Note/figures/grpo_variants_seed3.png`。
+- 报告：`Note/homework5.md` §5 `grpo_experiments_variants_on_policy`。图：`Note/figures/grpo_variants_{final,curves}.png`，作图脚本 `scripts/plot_variants.py`。
+- 数据：本地 `outputs/variants/`（不含模型和 checkpoint，包括队列日志）。W&B 离线记录在 `outputs/variants/wandb/`（17 个，其中第一个 `115548` 是空记录），**没有同步**。
+- 服务器上 `/root/autodl-tmp/outputs/variants/` 仍保留一份（313 MB，不含模型）。
+
+### 第 6 节代码（用户在写，Claude review）
+- 已完成第 1 步（未提交）：`compute_policy_gradient_loss` 支持 `noclip` 和 `grpo`。review 结论：正确。已核对 7 个手算例子（含 A<0 分支、A=0）、noclip 梯度 = −A·w、w=1 时与 `none` 梯度相同、传 mask 时 padding 极端值不产生 NaN。`metadata["clipped"]` 是 (B,T) 布尔张量。gspo 分支目前抛 NotImplementedError。
+- 不传 mask 时 padding 极端值会让 loss 溢出成 inf：训练步骤里**必须传 `batch_mask`**。
+- 第 2 步 gspo 已完成（2026-12-15，未提交），review 结论：正确。
+  - 核对内容：手算例子（含 A<0、裁剪两侧）、不裁剪时梯度与式 65 一致（误差 4e-9）、sequence 汇总后等于式 62、零长度回答 s=1 且梯度为 0、裁剪区梯度为 0、padding 极端值不产生 NaN、2000 token 长序列数值稳定、长度为 1 时与 grpo 一致。
+  - 注意：gspo 的 `metadata["clipped"]` 形状是 (B,)，grpo 的是 (B,T)。第 3 步统计 clip_fraction 前要统一。
+  - 零长度回答的 loss 在 padding 位置是 −A，非零，只是被 mask 掉了，所以汇总时必须带 mask。
+- 第 3、4 步已完成（2026-12-15，未提交），review 结论：正确，19/19 测试通过。
+  - 核对内容：用小 GPT-2 在 CPU 上，把 `run_rollout_updates` 和朴素参考实现（同一个排列，不筛选、不截宽度，每份算 loss → backward → 裁剪 → step）逐项对比。
+    - 覆盖 none/noclip/grpo/gspo × (tbs,ga) = (32,4)/(8,1)/(8,3)/(4,2)：参数差 ≤1.2e-7，clip_fraction 完全一致。
+    - 只有一份时，grpo 与 none 的参数完全相同。
+    - old_log_probs 分块算与整批算相差 2.4e-7。
+    - 第 1 份 minibatch 在 gspo eps=1e-6 下 clip_fraction=0。
+  - 注意：
+    - 已加 `clip_fraction_active`（分母只算 active token，报告用它；旧的 `clip_fraction` 保留）。
+    - 已加 `clip_fraction_first`、`max_abs_log_ratio_first`（每批回答第一份实际更新的 minibatch）。
+      - CPU 上两者都是 0。GPU（bf16）上还要在冒烟测试里看。
+      - 口径：grpo 是 token 级 |log w| 的最大值，gspo 是序列级 |log s| 的最大值。和 log(1+ε)≈ε 比较。
+    - `--grad-accum` 必须显式设为 ≤ train_batch_size（讲义用 1）。
+    - 熵是 32 次更新过程中的平均值。
+- **GSPO 数值噪声问题（2026-12-16）**：
+  - 冒烟测试发现：在 θ0 处 |log s| 有 1e-3 到 2e-3，是 ε=3e-4 的 3 到 7 倍，整批裁剪比例约 50%，都是假裁剪。
+  - A800 上的诊断结论：
+    - 误差完全来自批次组成和张量宽度不同；
+    - 开不开梯度、train/eval 模式都不影响，结果逐位相同；
+    - bf16 相对 fp32 的序列平均误差中位数是 1.2e-3。
+  - 用户已修复：新增 `_active_microbatch_plan`，训练和 `compute_old_log_probs`（新签名需要 train_batch_size、gradient_accumulation_steps、advantages）共用这个函数。现在是先打乱，再按训练时完全相同的切分方式算 old。
+  - review 结论：正确。
+    - CPU 上 old 与训练前向的最大差为 0.0；
+    - 不活跃的行保持为 0；
+    - 朴素实现的对比全部通过；
+    - gspo ε=1e-12 时，第 1 份 clip_fraction 也是 0；
+    - 19/19 测试通过。
+  - **GPU 冒烟测试复验（15:43，`outputs/smoke6b`，A800）**：
+    - 所有步的 `max_abs_log_ratio_first` 都是 0.0，`clip_fraction_first` 都是 0，修复生效。
+    - 整批 `clip_fraction_active` 仍有 41%–53%，单份最高 100%。这是第 2 份之后参数变化（加上 bf16 舍入）造成的；GSPO 论文也报告过 GSPO 的裁剪比例远高于 GRPO。
+    - 耗时：r1_zero 训练部分 3.4–3.9 秒/步（同策略约 2.9 秒）；three-shot 11.5–14 秒/步（同策略 8.6–9.6 秒）。
+    - 估计第 6 节每次运行约 45 分钟，16 次约 12 小时。
+    - 每份 8 条的梯度范数均值 1.5–2.0，大部分更新会触发 1.0 的梯度裁剪。
+- 剩余步骤：
+  3. 训练步骤：传 `old_log_probs`、`cliprange`；old_log_probs 要和其他张量同样做 active_mask 筛选、tensor_split、宽度截取；传 `batch_mask`；汇总 `clip_fraction`（按回答 token 平均）。测试 `-k test_grpo_train_step_off_policy`。
+  4. `scripts/grpo.py`：更新前用 HF 模型 no_grad 算 old log-prob（不要用 vLLM 的 logprobs）；`--train-batch-size`（默认 = rollout 批大小）、`--importance-reweighting-method`、`--cliprange`；每批回答更新 256/8 = 32 次；32 次的 loss/grad_norm/clip_fraction 取平均（可加最大值）；续跑 config 用 setdefault 兼容旧运行。检查：第 1 份 minibatch 的 w 应全为 1、裁剪比例为 0。
+- **已决定（2026-12-15）：做法 B**。先在全部 256 条上打分、算优势、算 old log-prob，再随机打乱，切成 32 份 × 8 条，每份做一次 optimizer step。训练步骤要加一个可选参数，用来传入算好的优势（不传时仍在内部算，测试接口不变）。（做法 A 是按顺序切，每份正好是一道题的 8 个回答，已放弃。）
+- review 要额外查：A<0 分支、NaN、朴素参考实现（不切分不筛选）对比梯度、GSPO 零长度回答、GPU 冒烟测试中首个 minibatch w=1。
+- 第 6 节实验：offpolicy_naive / noclip / clip（cliprange 0.2）/ gspo（cliprange 3e-4）各 4 个 seed，要记录裁剪比例。
+
+### 其他待办
+- `try_your_own`：等第 5、6 节结果出来再设计（只改已有方法的一个因素）。
+- 打包提交：报告转 PDF，`test_and_make_submission.sh` 生成 code.zip。
+- 学习率扫描、提示消融、第 5 节变体的 W&B 离线记录还没上传（`outputs/lr_sweep/wandb/`、`outputs/prompt_ablation/wandb/`、`outputs/variants/wandb/`），由用户自己 `uvx wandb sync`。
+- git：最近提交 `af74c78`（提示消融写进报告）。第 6 节第 1 步的改动和本文件的这次更新都还没提交。
