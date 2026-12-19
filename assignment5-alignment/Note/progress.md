@@ -161,6 +161,49 @@
 
 ## 当前状态与交接（2026-12-15 16:30，新会话从这里接着做）
 
+### 2026-12-17 下午：Colab 会话丢失，已重新排队
+- 约 13:40 A100 会话被回收。
+  - 推测原因：本机拉取脚本随 Claude 进程一起停了，之后 Colab 内核没有任何活动，被当作空闲回收。
+  - 丢失的：gspo-seed0（没拉回来），以及 noclip-seed0 的最终模型（53.81%）。
+  - 已保存到本地：naive / noclip / clip 三个 seed0 的结果。
+- seed0 的结果：
+  - naive 46.78%
+  - noclip **53.81%**（目前最好）
+  - clip 49.51%：clip_fraction_active 只有 0.7–1.0%，第 1 份为 0
+- 新方案：本机守护进程 `scratchpad/colab_daemon.sh`（nohup，PPID=1，不依赖 Claude 进程）
+  - 自动申请 A100 → 装环境 → 启动 `colab_offpolicy2.sh`（从 gspo-seed0 开始，共 13 次，阈值 53.81%）；
+  - 之后每 2 分钟检查一次，这同时起到内核保活的作用；
+  - 每跑完一次就拉取结果；超过 53.81% 的模型下载到 `outputs/models/<run>/`；
+  - 日志：`scratchpad/colab_daemon.log`，其中 EVENT 行是关键事件。
+
+### 2026-12-17 第 6 节正式实验在 Colab A100 上运行
+- 会话 `a5`：A100-SXM4-40GB，09:48（新加坡时间）申请到。每小时约 9.5 单元，开跑时余额约 186 单元。
+- 环境：/content/a5，uv sync --extra gpu，约 4 分钟；flash-attn 可用。
+- 冒烟测试通过：第 1 份 minibatch 的 log s 为 0、裁剪比例为 0，耗时和 A800 基本一样。
+- 队列：`/content/colab_offpolicy.sh`。4 个 seed 交替，每个 seed 依次跑 naive → noclip → clip(0.2) → gspo(3e-4)。
+  - 公共参数：--train-batch-size 8 --grad-accum 1，其余都是标准 GRPO 的默认值（sequence 归一化、std）。
+  - 最终准确率不超过 52.15% 就删除 final_model。
+  - 10:08 开始，日志在 `/content/outputs/offpolicy_runner.log`。
+  - 本机脚本 `colab_pull_next.sh` 每跑完一次就把结果拉到 `outputs/offpolicy/`（不含模型和 checkpoint），W&B 离线记录也一起拉。
+- 注意：
+  - `colab ssh` 断开后会话会残留（HTTP 429），要改用 `colab exec`，通过 Python subprocess 执行命令（scratchpad 里的 colab_peek.sh）；
+  - Colab 磁盘是临时的，会话停掉后数据就没了。
+
+### 2026-12-16 尝试 Colab CLI（google-colab-cli 0.8.1，已登录）
+- 账户能开的 GPU：A100、G4、L4、T4，不能开 H100。查询方式：`colab --logtostderr usage` 返回的 eligibleGpus。
+- 17:00–17:45 用 CLI 申请 A100（High-RAM 和普通规格都试过）、G4、L4，全部返回 HTTP 503，没开到。
+- 应用户要求，已停掉所有 Colab 会话；当时余额 187.21 单元，消耗 0/hr。
+- 网页上"断开连接"不会删除运行时，运行时会继续计费（A100 High-RAM 约 13.18 单元/小时）。
+- 已准备好：
+  - 代码包 `a5_code.tgz`，54 MB；
+  - 安装脚本 `colab_setup.sh`（uv sync --extra gpu + 下载 OLMo）。
+  - 两个都在 scratchpad 里，scratchpad 可能会被清空；重新生成的方法：把同步服务器时用的 rsync 排除规则改成 tar 的排除参数，再打一次包。
+- 第 7 节 try_your_own 的候选方案（用户还没选）：
+  1. 负优势乘 λ（比如 0.5），在 GRPO_constant 基础上改，我推荐这个；
+  2. 用 pass@k 权重 k(1−p̂)^(k−1) 作为 advantage normalizer；
+  3. 非对称裁剪（clip-higher），在 offpolicy_clip 基础上改。
+  - 注意：整批乘同一个常数的改动（RLOO、整批 std 归一化）会被 AdamW 抵消，几乎没有效果。
+
 ### 2026-12-16 换机器：A800 实例停用，数据已全部拉回本地
 - 实验数据：`outputs/grpo_a800`、`lr_sweep`、`prompt_ablation`、`variants`（含 `dr_grpo-seed3-rerun`）。已用 rsync 核对，与服务器一致。
 - 模型：
@@ -257,3 +300,18 @@
 - 打包提交：报告转 PDF，`test_and_make_submission.sh` 生成 code.zip。
 - 学习率扫描、提示消融、第 5 节变体的 W&B 离线记录还没上传（`outputs/lr_sweep/wandb/`、`outputs/prompt_ablation/wandb/`、`outputs/variants/wandb/`），由用户自己 `uvx wandb sync`。
 - git：最近提交 `af74c78`（提示消融写进报告）。第 6 节第 1 步的改动和本文件的这次更新都还没提交。
+
+### 2026-12-19 Colab 第 6 节续跑（网页开卡 + CLI 接管）
+- CLI 申请 A100 一直 503（google-colab-cli#292/#273 的已知问题，网页端正常）。改为网页开 A100（us-east1，40GB），用 `outputs/colab_scripts/colab_adopt.py` 登记为 CLI 会话 a5。
+- 脚本都在 `outputs/colab_scripts/`（scratchpad 会被清空）：守护进程 `colab_daemon.sh`（日志 `colab_daemon.log`），代码从 GitHub 拉、GSM8K 从 openai/grade-school-math 拉（md5 已核对）。
+- gspo-seed0：47.95%，裁剪比例约 47%（clip 约 0.9%）。
+- 为第 7 节留预算：**seed 3 的 4 次不跑**。做法是在远端给 4 个 seed3 目录各放一个 `{"skipped": ...}` 的 completed.json，队列会跳过它们。以后要补跑，先删掉这 4 个文件。
+
+### 2026-12-19 第 7 节代码和排队
+- 用户让 Claude 写第 7 节代码（一次性例外）：
+  - `compute_group_normalized_rewards` 新增 `advantage_normalizer="pass2"`：中心化奖励乘 (G-1-c)/(G-1)（要求 baseline=mean、二值奖励）。
+  - `scripts/grpo.py` 新增 `--eval-n`（默认 1），n>1 时记录 `val/pass@1/2/4`（无偏估计），`val/reward` 是所有样本平均。
+  - `tests/test_pass2.py`：权重、无偏性枚举（期望梯度 / pass@2 梯度 = 3/8，与正确率无关）、pass@k、多样本评测。23 个测试全过。
+  - **还没 commit**（commit/push 被权限检查拦了），代码直接传到了 Colab 的 `/content/s7`。
+- 排队：第 6 节结束后自动开始（远端 `/content/s7_chain.sh`）。`s_drgrpo-seed0..3`（Dr_GRPO：mean / none / constant）和 `s_pass_two-seed0..3`（pass2），按 seed 成对，`--eval-n 4`，输出 `/content/outputs/section7`，本机拉到 `outputs/section7/`。
+- 本机 `s7_daemon.sh`：余额 < 8 单元时让队列不再开新运行；全部结束且都拉回后自动停掉 Colab 会话。

@@ -152,15 +152,28 @@ def compute_group_normalized_rewards(
     group_size: int,
     baseline: Literal["mean", "none"] = "mean",
     advantage_eps: float = 1e-6,
-    advantage_normalizer: Literal["std", "none", "mean"] = "std",
+    advantage_normalizer: Literal["std", "none", "mean", "pass2"] = "std",
 ) -> tuple[torch.Tensor, dict[str, float]]:
-    """Compute per-group advantages using the requested baseline and normalizer."""
+    """Compute per-group advantages using the requested baseline and normalizer.
+
+    advantage_normalizer="pass2" (section 7) multiplies the mean-centered reward by the
+    leave-one-out pass@2 weight (G - 1 - c) / (G - 1), where c is the number of correct
+    responses in the group. For binary rewards the expected gradient is then exactly
+    proportional to the gradient of pass@2 = 1 - (1 - eta)^2.
+    """
     if baseline not in ("mean", "none"):
         raise ValueError(f"Unsupported baseline: {baseline!r}.")
-    if advantage_normalizer not in ("std", "none", "mean"):
+    if advantage_normalizer not in ("std", "none", "mean", "pass2"):
         raise ValueError(f"Unsupported advantage_normalizer: {advantage_normalizer!r}.")
     if baseline == "none" and advantage_normalizer == "std":
         raise ValueError("baseline='none' cannot be combined with advantage_normalizer='std'.")
+    if advantage_normalizer == "pass2":
+        if baseline != "mean":
+            raise ValueError("advantage_normalizer='pass2' requires baseline='mean'.")
+        if group_size < 2:
+            raise ValueError("advantage_normalizer='pass2' requires group_size >= 2.")
+        if not torch.all((raw_rewards == 0) | (raw_rewards == 1)):
+            raise ValueError("advantage_normalizer='pass2' assumes binary rewards in {0, 1}.")
 
     grouped_rewards = raw_rewards.reshape(-1, group_size)
     #每组只有一条回答时
@@ -176,6 +189,10 @@ def compute_group_normalized_rewards(
 
     if advantage_normalizer == "none":
         advantages = centered.clone()
+    elif advantage_normalizer == "pass2":
+        #留一估计的 pass@2 权重：c 条答对时，权重为 (G-1-c)/(G-1)
+        num_correct = grouped_rewards.sum(dim=1, keepdim=True)
+        advantages = centered * (group_size - 1 - num_correct) / (group_size - 1)
     else:
         scale = (group_stds if advantage_normalizer == "std" else group_means) + advantage_eps
         advantages = centered / scale

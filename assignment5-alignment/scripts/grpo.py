@@ -49,7 +49,7 @@ def make_parser(*, require_run_name: bool = False) -> argparse.ArgumentParser:
     parser.add_argument("--grad-accum", type=int, default=64)
     parser.add_argument("--max-grad-norm", type=float, default=1.0)
     parser.add_argument("--baseline", choices=("mean", "none"), default="mean")
-    parser.add_argument("--advantage-normalizer", choices=("std", "none", "mean"), default="std")
+    parser.add_argument("--advantage-normalizer", choices=("std", "none", "mean", "pass2"), default="std")
     parser.add_argument("--importance-reweighting-method", choices=("none", "noclip", "grpo", "gspo"), default="none")
     parser.add_argument(
         "--cliprange",
@@ -68,6 +68,8 @@ def make_parser(*, require_run_name: bool = False) -> argparse.ArgumentParser:
     parser.add_argument("--vllm-gpu-memory-utilization", type=float,
                         help=f"vLLM memory fraction (default for new runs: {DEFAULT_VLLM_GPU_MEMORY_UTILIZATION})")
     parser.add_argument("--eval-every", type=int, default=10)
+    parser.add_argument("--eval-n", type=int, default=1,
+                        help="Samples per validation question; n > 1 also logs unbiased pass@k for k = 1, 2, 4, ... <= n")
     parser.add_argument("--checkpoint-every", type=int, help="Checkpoint interval (defaults to --eval-every)")
     parser.add_argument("--log-rollouts-every", type=int, default=40)
     parser.add_argument("--seed", type=int, default=0)
@@ -197,6 +199,13 @@ def rollout_row(question: str, truth: str, completion: VLLMCompletion, rewards: 
     }
 
 
+def pass_at_k(n: int, c: int, k: int) -> float:
+    """Unbiased pass@k from n samples with c correct (Chen et al., 2021)."""
+    if n - c < k:
+        return 1.0
+    return 1.0 - math.comb(n - c, k) / math.comb(n, k)
+
+
 def evaluate(
     server: VLLMServer,
     examples: list[tuple[str, str]],
@@ -204,19 +213,33 @@ def evaluate(
     reward_fn: RewardFunction,
     sampling: dict,
     output_path: Path,
+    eval_n: int = 1,
 ) -> dict[str, float]:
-    completions = server.generate_completions(prompts, {**sampling, "n": 1, "seed": 0})
+    completions = server.generate_completions(prompts, {**sampling, "n": eval_n, "seed": 0})
+    if len(completions) != len(examples) * eval_n:
+        raise RuntimeError(f"Expected {len(examples) * eval_n} validation completions, got {len(completions)}.")
+    # 补全按题目连续排列：第 i 道题的 eval_n 条回答在 [i * eval_n, (i + 1) * eval_n)。
     rows = [
-        rollout_row(question, truth, result, reward_fn(result.text, truth))
-        for (question, truth), result in zip(examples, completions, strict=True)
+        rollout_row(*examples[index // eval_n], result, reward_fn(result.text, examples[index // eval_n][1]))
+        for index, result in enumerate(completions)
     ]
     write_rows(output_path, rows)
-    return {
+    metrics = {
         "val/reward": mean(row["reward"] for row in rows),
         "val/format_reward": mean(row["format_reward"] for row in rows),
         "val/mean_response_length": mean(row["response_token_count"] for row in rows),
         "val/truncation_fraction": mean(row["finish_reason"] == "length" for row in rows),
     }
+    if eval_n > 1:
+        correct_counts = [
+            sum(row["reward"] == 1 for row in rows[start : start + eval_n])
+            for start in range(0, len(rows), eval_n)
+        ]
+        k = 1
+        while k <= eval_n:
+            metrics[f"val/pass@{k}"] = mean(pass_at_k(eval_n, c, k) for c in correct_counts)
+            k *= 2
+    return metrics
 
 
 def check_prompt_groups(
@@ -407,6 +430,10 @@ def train(args: argparse.Namespace) -> Path:
         raise ValueError("Step counts and validation, checkpoint, generation, and logging settings must be positive.")
     if args.baseline == "none" and args.advantage_normalizer == "std":
         raise ValueError("--baseline none cannot be combined with --advantage-normalizer std.")
+    if args.advantage_normalizer == "pass2" and args.baseline != "mean":
+        raise ValueError("--advantage-normalizer pass2 requires --baseline mean.")
+    if args.eval_n < 1:
+        raise ValueError("--eval-n must be at least 1.")
     if args.importance_reweighting_method in ("grpo", "gspo"):
         if args.cliprange is None or args.cliprange < 0:
             raise ValueError(
@@ -487,6 +514,7 @@ def train(args: argparse.Namespace) -> Path:
         saved_config.setdefault("cliprange", None)
         saved_config.setdefault("loss_normalization", "sequence")
         saved_config.setdefault("normalization_constant", None)
+        saved_config.setdefault("eval_n", 1)
         if gpu_memory_utilization is None:
             gpu_memory_utilization = saved_config["vllm_gpu_memory_utilization"]
         config["vllm_gpu_memory_utilization"] = gpu_memory_utilization
@@ -565,7 +593,7 @@ def train(args: argparse.Namespace) -> Path:
                     else:
                         started = perf_counter()
                         validation_metrics = evaluate(server, val_examples, val_prompts, reward_fn, sampling,
-                                                      run_dir / f"val_{step}.jsonl")
+                                                      run_dir / f"val_{step}.jsonl", eval_n=args.eval_n)
                         validation_metrics["time/eval"] = perf_counter() - started
                         evaluated = True
                     metrics.update(validation_metrics)
