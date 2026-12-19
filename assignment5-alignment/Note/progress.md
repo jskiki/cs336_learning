@@ -315,3 +315,19 @@
   - **还没 commit**（commit/push 被权限检查拦了），代码直接传到了 Colab 的 `/content/s7`。
 - 排队：第 6 节结束后自动开始（远端 `/content/s7_chain.sh`）。`s_drgrpo-seed0..3`（Dr_GRPO：mean / none / constant）和 `s_pass_two-seed0..3`（pass2），按 seed 成对，`--eval-n 4`，输出 `/content/outputs/section7`，本机拉到 `outputs/section7/`。
 - 本机 `s7_daemon.sh`：余额 < 8 单元时让队列不再开新运行；全部结束且都拉回后自动停掉 Colab 会话。
+
+### 2026-12-19 21:47 第 7 节 seed 3 取消，改为补跑 naive seed 1
+- 用户要求补跑第 6 节崩溃的 naive seed 1。余额只够一次，所以在远端创建 `/content/STOP_S7`：第 7 节跑完 seed 2 这一对后不再跑 seed 3（第 7 节最终是 3 对）。
+- 远端 `/content/rerun_chain.sh` 等 `s7_runner.log` 出现 ALL_DONE 后运行 `/content/colab_rerun.sh`：`offpolicy_naive_rerun-seed1`，设置与原 naive-seed1 完全相同，输出 `/content/outputs/offpolicy`，日志 `/content/outputs/rerun_runner.log`。
+- 本机 `s7_daemon.sh` 已停，换成 `outputs/colab_scripts/s7b_daemon.sh`（远端命令加了 300 秒超时，避免再卡住）：拉第 7 节剩下的结果到 `outputs/section7/`，补跑结果到 `outputs/offpolicy/`，补跑结束且都拉回后关闭会话。
+
+### 2026-12-19 23:05 全部跑完，Colab 会话已关闭（余额 7.58）
+- 第 7 节 3 对（seed 0–2）和 naive seed 1 补跑都已拉回本地（`outputs/section7/`、`outputs/offpolicy/offpolicy_naive_rerun-seed1/`）。
+- 第 7 节 pass@1：Dr_GRPO 49.24/48.36/51.10，pass2 41.75/45.68/48.51；pass@4：67.68/70.70/70.80 对 64.06/69.73/70.61。pass2 没有超过基线，差距随 k 增大而缩小。
+- naive 补跑最终 50.39%：第 28–30 步同样出现格式崩坏（格式正确率 7%→1%，长度约 320），但没有跌到 0，第 40 步前恢复。原来那次在第 27 步跌到 0 后再也没恢复。
+- 待做：写第 6、7 节报告；同步 W&B 离线记录；用户要求时再 commit。
+
+### 2026-12-19 第 6、7 节报告已写
+- `Note/homework5.md`：§6 `grpo_experiments_off_policy`（3 个 seed，含 naive seed 1 补跑）和 §7 `try_your_own`（pass@2 留一优势对 `Dr_GRPO`，3 对）。原来的"待完成"一节已删掉。
+- 图：`Note/figures/grpo_offpolicy_{final,curves,clip}.png`、`grpo_pass2.png`，脚本 `scripts/plot_offpolicy.py`。
+- W&B：`outputs/offpolicy/wandb/` 里 `20261217_015703`、`_015926` 是冒烟测试，`_043539` 是会话丢失时没跑完的 gspo-seed0，同步时跳过；其余 13 个和 `outputs/section7/wandb/` 的 6 个都要同步（用户自己运行）。
