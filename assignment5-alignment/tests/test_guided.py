@@ -159,3 +159,26 @@ def test_guidance_disabled_skips_selection_and_keeps_pack_identical(monkeypatch)
     packed_expected = pack_prompt_and_output_ids(prompt_ids, orig_ids, pad_token_id=0)
     for key in ("input_ids", "labels", "response_mask"):
         torch.testing.assert_close(packed_actual[key], packed_expected[key])
+
+
+def test_guide_active_respects_until_step():
+    grpo = _load_grpo_script()
+    # 开关关闭：永远不注入。
+    assert not grpo.guide_active(False, None, 0)
+    assert not grpo.guide_active(False, 30, 0)
+    # 没有上限：一直注入。
+    assert grpo.guide_active(True, None, 0)
+    assert grpo.guide_active(True, None, 199)
+    # 上限 30：第 0–29 步注入，第 30 步起变回普通 GRPO。
+    assert grpo.guide_active(True, 30, 0)
+    assert grpo.guide_active(True, 30, 29)
+    assert not grpo.guide_active(True, 30, 30)
+    assert not grpo.guide_active(True, 30, 199)
+
+
+def test_guide_until_step_requires_guide_all_wrong():
+    grpo = _load_grpo_script()
+    args = grpo.make_parser().parse_args(["--guide-until-step", "30"])
+    assert args.guide_until_step == 30 and not args.guide_all_wrong
+    args = grpo.make_parser().parse_args(["--guide-all-wrong", "--guide-until-step", "30"])
+    assert args.guide_all_wrong and args.guide_until_step == 30

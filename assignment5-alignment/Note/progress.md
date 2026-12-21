@@ -339,3 +339,9 @@
 - 在 AutoDL A800 上跑（`ssh a800new`，端口 2026-12-21 改为 13243）。脚本 `outputs/a800_misc/server_scripts/run_sftgrpo.sh`，日志 `/root/autodl-tmp/outputs/coldstart_runner.log`，结果在 `/root/autodl-tmp/outputs/coldstart/`。
 - sft-seed1 已完成：68 步，55 秒，loss 0.96 → 约 0.65。guided-seed1 16:07 开始，之后接 sftgrpo-seed1。对照是 `outputs/grpo_a800/std200-seed1`（最终 47.8%，第 60 步才到 18%）。
 - 早期结果：guided-seed1 第 10 步验证 7.2%（对照 0.1%）。
+- 2026-12-21 结果（seed 1，验证 1024 题，temperature 1）：标准 GRPO 47.8%（第 60 步 18%）；引导式 GRPO **26.4%**（第 10 步 7.2%，第 20 步 14.5%，之后卡在 20–25%，熵一直 0.8–1.1）；SFT+GRPO **51.8%**（第 0 步只做 SFT 就有 14.8%，第 20 步 32.4%，熵正常降到约 0.15）。结果已拉回 `outputs/coldstart/`；两个 GRPO 的最终模型按规则在服务器上删了，`sft-seed1` 模型保留在服务器。
+- 引导式失败的离线分析：模型并没有模仿示范写法（和示范的相似度与标准 GRPO 一样）；后期示范仍占正优势的 15–32%，每步约注入 12 组。主要怀疑：注入后同组 7 条错误回答被额外压低（标准 GRPO 里全错组没有梯度），导致熵降不下来。待做对照：同组其余 7 条优势置 0；示范优势上限 1；只在前 30 步注入。
+- 2026-12-21 晚补充（全部跑完，结果已拉回 `outputs/coldstart/`，GRPO 最终模型都按规则删了；服务器上留着 `sft-seed0`、`sft-seed2`）：
+  - SFT+GRPO：seed 0 / 1 / 2 = 50.68 / 51.76 / 50.39（平均 50.94）；标准 GRPO 46.68 / 47.75 / 52.05（平均 48.83）。配对差 +4.0 / +4.0 / −1.7。三个 seed 都在第 10 步超过 25%，波动更小。
+  - 引导式只注入前 30 步（`--guide-until-step 30`，run `guided30-seed1`）：最终 47.36%，与标准 GRPO seed 1（47.75%）持平；第 50 步超过 25%（标准第 70 步）。第 30 步停止注入后熵从 1.16 降到第 80 步的 0.13，说明"一直注入"是引导式失败的主因。
+  - `scripts/grpo.py` 新增 `--guide-until-step`（Claude 应用户要求直接实现）和 `guide/active` 指标，测试在 `tests/test_guided.py`。

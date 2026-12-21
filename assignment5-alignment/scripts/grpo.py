@@ -72,6 +72,8 @@ def make_parser(*, require_run_name: bool = False) -> argparse.ArgumentParser:
                         help="Samples per validation question; n > 1 also logs unbiased pass@k for k = 1, 2, 4, ... <= n")
     parser.add_argument("--guide-all-wrong", action="store_true",
                         help="组内回答全错时，把最后一条换成 GSM8K 示范答案")
+    parser.add_argument("--guide-until-step", type=int,
+                        help="只在 rollout_step < 这个值时注入示范答案，之后变回普通 GRPO（默认整个训练都注入）")
     parser.add_argument("--checkpoint-every", type=int, help="Checkpoint interval (defaults to --eval-every)")
     parser.add_argument("--log-rollouts-every", type=int, default=40)
     parser.add_argument("--seed", type=int, default=0)
@@ -266,6 +268,11 @@ def apply_guidance(
         new_texts[index] = guide_text
         new_ids[index] = list(guide_token_ids)
     return new_texts, new_ids
+
+
+def guide_active(guide_all_wrong: bool, guide_until_step: int | None, step: int) -> bool:
+    """这一步是否注入示范答案：开关打开，且没有设上限或 step 小于上限。"""
+    return guide_all_wrong and (guide_until_step is None or step < guide_until_step)
 
 
 def prepare_guided_rollouts(
@@ -567,6 +574,11 @@ def train(args: argparse.Namespace) -> Path:
     question_only = prompt_path.stem == "question_only"
     if args.guide_all_wrong and question_only:
         raise ValueError("--guide-all-wrong 仅支持 r1_zero 系列提示词。")
+    if args.guide_until_step is not None:
+        if not args.guide_all_wrong:
+            raise ValueError("--guide-until-step 需要同时开启 --guide-all-wrong。")
+        if args.guide_until_step <= 0:
+            raise ValueError("--guide-until-step 必须为正整数。")
     reward_fn = question_only_reward_fn if question_only else r1_zero_reward_fn
     sampling = {"temperature": args.temperature, "top_p": args.top_p, "max_tokens": args.max_tokens}
     if not question_only:
@@ -612,6 +624,7 @@ def train(args: argparse.Namespace) -> Path:
         saved_config.setdefault("normalization_constant", None)
         saved_config.setdefault("eval_n", 1)
         saved_config.setdefault("guide_all_wrong", False)
+        saved_config.setdefault("guide_until_step", None)
         if gpu_memory_utilization is None:
             gpu_memory_utilization = saved_config["vllm_gpu_memory_utilization"]
         config["vllm_gpu_memory_utilization"] = gpu_memory_utilization
@@ -733,13 +746,14 @@ def train(args: argparse.Namespace) -> Path:
                         baseline=args.baseline,
                         advantage_normalizer=args.advantage_normalizer,
                     )
+                    guiding = guide_active(args.guide_all_wrong, args.guide_until_step, step)
                     train_texts, train_ids, injected = prepare_guided_rollouts(
                         orig_texts,
                         orig_ids,
                         repeated_examples,
                         pre_rewards.tolist(),
                         args.group_size,
-                        guide_all_wrong=args.guide_all_wrong,
+                        guide_all_wrong=guiding,
                         guide_texts=guide_texts,
                         guide_ids=guide_ids,
                     )
@@ -780,6 +794,7 @@ def train(args: argparse.Namespace) -> Path:
                     metrics["train/mean_response_length"] = mean(len(item.token_ids) for item in completions)
                     metrics["train/truncation_fraction"] = mean(item.finish_reason == "length" for item in completions)
                     if args.guide_all_wrong:
+                        metrics["guide/active"] = int(guiding)
                         metrics["guide/num_injected"] = len(injected)
                         metrics["guide/fraction_groups"] = len(injected) / questions_per_step
                         metrics["guide/demo_mean_length"] = (
