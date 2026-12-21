@@ -8,7 +8,7 @@ import math
 import os
 import random
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import mean
@@ -70,6 +70,8 @@ def make_parser(*, require_run_name: bool = False) -> argparse.ArgumentParser:
     parser.add_argument("--eval-every", type=int, default=10)
     parser.add_argument("--eval-n", type=int, default=1,
                         help="Samples per validation question; n > 1 also logs unbiased pass@k for k = 1, 2, 4, ... <= n")
+    parser.add_argument("--guide-all-wrong", action="store_true",
+                        help="组内回答全错时，把最后一条换成 GSM8K 示范答案")
     parser.add_argument("--checkpoint-every", type=int, help="Checkpoint interval (defaults to --eval-every)")
     parser.add_argument("--log-rollouts-every", type=int, default=40)
     parser.add_argument("--seed", type=int, default=0)
@@ -204,6 +206,94 @@ def pass_at_k(n: int, c: int, k: int) -> float:
     if n - c < k:
         return 1.0
     return 1.0 - math.comb(n - c, k) / math.comb(n, k)
+
+
+def build_guide_tables(
+    train_path: Path,
+    tokenizer: PreTrainedTokenizerBase,
+    max_tokens: int,
+) -> tuple[dict[str, str], dict[str, list[int]]]:
+    """构建「题目 -> 示范答案文本 / token_ids」查表，并校验长度不超过 max_tokens。"""
+    from cs336_alignment.sft_data import format_reference, read_dataset_with_solutions
+
+    examples = read_dataset_with_solutions(train_path)
+    references = [format_reference(solution) for _, _, solution in examples]
+    encoded = tokenizer(references, add_special_tokens=False)["input_ids"]
+    guide_texts: dict[str, str] = {}
+    guide_ids: dict[str, list[int]] = {}
+    for (question, _, _), reference, token_ids in zip(examples, references, encoded, strict=True):
+        if len(token_ids) > max_tokens:
+            raise ValueError(
+                f"示范答案长度 {len(token_ids)} 超过 max_tokens={max_tokens}（截断 </answer> 会导致奖励归零）。"
+            )
+        guide_texts[question] = reference
+        guide_ids[question] = token_ids
+    return guide_texts, guide_ids
+
+
+def select_guide_indices(rewards: Sequence[float], group_size: int) -> list[int]:
+    """返回需要替换的位置：每个全错的组选最后一条。"""
+    if group_size <= 0:
+        raise ValueError("group_size 必须为正整数。")
+    if len(rewards) % group_size != 0:
+        raise ValueError(f"rewards 长度 ({len(rewards)}) 不能被 group_size ({group_size}) 整除。")
+    indices: list[int] = []
+    for start in range(0, len(rewards), group_size):
+        group = rewards[start : start + group_size]
+        # 组内只要有一条奖励为 1，就不替换；全错时选该组最后一条。
+        if not any(reward == 1 for reward in group):
+            indices.append(start + group_size - 1)
+    return indices
+
+
+def apply_guidance(
+    texts: Sequence[str],
+    token_ids: Sequence[list[int]],
+    indices: Sequence[int],
+    guide_texts: Sequence[str],
+    guide_ids: Sequence[list[int]],
+) -> tuple[list[str], list[list[int]]]:
+    """返回替换后的新列表（不修改输入），同时替换文本和 token_ids。"""
+    if len(texts) != len(token_ids):
+        raise ValueError("texts 与 token_ids 长度必须一致。")
+    if len(guide_texts) != len(indices) or len(guide_ids) != len(indices):
+        raise ValueError("guide_texts、guide_ids 与 indices 长度必须一致。")
+    new_texts = list(texts)
+    new_ids = list(token_ids)
+    for index, guide_text, guide_token_ids in zip(indices, guide_texts, guide_ids, strict=True):
+        if not 0 <= index < len(new_texts):
+            raise IndexError(f"替换位置 {index} 超出范围 [0, {len(new_texts)})。")
+        new_texts[index] = guide_text
+        new_ids[index] = list(guide_token_ids)
+    return new_texts, new_ids
+
+
+def prepare_guided_rollouts(
+    texts: Sequence[str],
+    token_ids: Sequence[list[int]],
+    repeated_examples: Sequence[tuple[str, str]],
+    pre_rewards: Sequence[float],
+    group_size: int,
+    *,
+    guide_all_wrong: bool,
+    guide_texts: dict[str, str] | None = None,
+    guide_ids: dict[str, list[int]] | None = None,
+) -> tuple[list[str], list[list[int]], list[int]]:
+    """按开关决定是否对全错组注入示范答案；开关关闭时不调用选点函数且保持原数据不变。"""
+    if not guide_all_wrong:
+        return list(texts), list(token_ids), []
+    if guide_texts is None or guide_ids is None:
+        raise ValueError("开启 guide_all_wrong 时必须提供 guide_texts 与 guide_ids。")
+    injected = select_guide_indices(pre_rewards, group_size)
+    injected_questions = [repeated_examples[index][0] for index in injected]
+    guided_texts, guided_ids = apply_guidance(
+        texts,
+        token_ids,
+        injected,
+        [guide_texts[question] for question in injected_questions],
+        [guide_ids[question] for question in injected_questions],
+    )
+    return guided_texts, guided_ids, injected
 
 
 def evaluate(
@@ -415,7 +505,11 @@ def train(args: argparse.Namespace) -> Path:
 
     from cs336_alignment.checkpoint import get_model_and_tokenizer
     from cs336_alignment.drgrpo_grader import question_only_reward_fn, r1_zero_reward_fn
-    from cs336_alignment.grpo import pack_prompt_and_output_ids
+    from cs336_alignment.grpo import (
+        compute_group_normalized_rewards,
+        compute_rollout_rewards,
+        pack_prompt_and_output_ids,
+    )
     from cs336_alignment.vllm_utils import VLLMServer
 
     if args.group_size <= 0 or args.rollout_batch_size % args.group_size:
@@ -471,6 +565,8 @@ def train(args: argparse.Namespace) -> Path:
     template = prompt_path.read_text(encoding="utf-8")
     val_prompts = [template.format(question=question) for question, _ in val_examples]
     question_only = prompt_path.stem == "question_only"
+    if args.guide_all_wrong and question_only:
+        raise ValueError("--guide-all-wrong 仅支持 r1_zero 系列提示词。")
     reward_fn = question_only_reward_fn if question_only else r1_zero_reward_fn
     sampling = {"temperature": args.temperature, "top_p": args.top_p, "max_tokens": args.max_tokens}
     if not question_only:
@@ -515,6 +611,7 @@ def train(args: argparse.Namespace) -> Path:
         saved_config.setdefault("loss_normalization", "sequence")
         saved_config.setdefault("normalization_constant", None)
         saved_config.setdefault("eval_n", 1)
+        saved_config.setdefault("guide_all_wrong", False)
         if gpu_memory_utilization is None:
             gpu_memory_utilization = saved_config["vllm_gpu_memory_utilization"]
         config["vllm_gpu_memory_utilization"] = gpu_memory_utilization
@@ -547,6 +644,11 @@ def train(args: argparse.Namespace) -> Path:
     )
 
     policy, tokenizer = get_model_and_tokenizer(args.model_id, "cuda:0")
+    guide_texts: dict[str, str] | None = None
+    guide_ids: dict[str, list[int]] | None = None
+    if args.guide_all_wrong:
+        guide_texts, guide_ids = build_guide_tables(args.train_path, tokenizer, args.max_tokens)
+        print(f"Loaded {len(guide_ids)} reference demonstrations for --guide-all-wrong.", flush=True)
     if checkpoint is not None:
         policy.load_state_dict(checkpoint.pop("model"))
         if checkpoint.get("completed"):
@@ -621,15 +723,36 @@ def train(args: argparse.Namespace) -> Path:
                     prompt_ids = check_prompt_groups(tokenizer, prompts, completions, args.group_size)
                     if step == 0:
                         metrics.update(audit_rollout_tokens(tokenizer, completions))
-                    batch = pack_prompt_and_output_ids(prompt_ids, [item.token_ids for item in completions], pad_token_id)
+                    # (a) 先给模型自己生成的回答打分并计算组指标（注入前），避免污染冷启动指标。
+                    orig_texts = [item.text for item in completions]
+                    orig_ids = [item.token_ids for item in completions]
+                    pre_rewards, pre_reward_metrics = compute_rollout_rewards(reward_fn, orig_texts, truths)
+                    _, pre_group_metrics = compute_group_normalized_rewards(
+                        pre_rewards,
+                        args.group_size,
+                        baseline=args.baseline,
+                        advantage_normalizer=args.advantage_normalizer,
+                    )
+                    train_texts, train_ids, injected = prepare_guided_rollouts(
+                        orig_texts,
+                        orig_ids,
+                        repeated_examples,
+                        pre_rewards.tolist(),
+                        args.group_size,
+                        guide_all_wrong=args.guide_all_wrong,
+                        guide_texts=guide_texts,
+                        guide_ids=guide_ids,
+                    )
+                    # (b) 用替换后的数据打包、训练。
+                    batch = pack_prompt_and_output_ids(prompt_ids, train_ids, pad_token_id)
 
                     log_rollouts = step % args.log_rollouts_every == 0
                     started = perf_counter()
-                    raw_rewards, training_metrics = run_rollout_updates(
+                    _, training_metrics = run_rollout_updates(
                         policy,
                         optimizer,
                         batch,
-                        [item.text for item in completions],
+                        train_texts,
                         truths,
                         reward_fn,
                         group_size=args.group_size,
@@ -646,21 +769,41 @@ def train(args: argparse.Namespace) -> Path:
                     )
                     metrics["time/training"] = perf_counter() - started
                     metrics.update(training_metrics)
-                    successes = (raw_rewards.reshape(-1, args.group_size) == 1).cumsum(dim=1) > 0
+                    if args.guide_all_wrong:
+                        metrics["guide/zero_std_group_fraction_after"] = training_metrics["zero_std_group_fraction"]
+                    # 用注入前的原始奖励与组指标覆盖 reward_mean、reward_max、zero_std_group_fraction 等。
+                    metrics.update(pre_reward_metrics)
+                    metrics.update(pre_group_metrics)
+                    successes = (pre_rewards.reshape(-1, args.group_size) == 1).cumsum(dim=1) > 0
                     metrics.update({f"train/pass@{k}": value for k, value in
                                     enumerate(successes.float().mean(dim=0).tolist(), start=1)})
                     metrics["train/mean_response_length"] = mean(len(item.token_ids) for item in completions)
                     metrics["train/truncation_fraction"] = mean(item.finish_reason == "length" for item in completions)
+                    if args.guide_all_wrong:
+                        metrics["guide/num_injected"] = len(injected)
+                        metrics["guide/fraction_groups"] = len(injected) / questions_per_step
+                        metrics["guide/demo_mean_length"] = (
+                            mean(len(train_ids[index]) for index in injected) if injected else float("nan")
+                        )
                     if log_rollouts:
+                        injected_set = set(injected)
                         rows = [
-                            {**rollout_row(question, truth, item, reward_fn(item.text, truth)), "token_ids": item.token_ids}
-                            for (question, truth), item in zip(repeated_examples, completions, strict=True)
+                            {
+                                **rollout_row(question, truth, item, reward_fn(item.text, truth)),
+                                "token_ids": item.token_ids,
+                                "guided": index in injected_set,
+                            }
+                            for index, ((question, truth), item) in enumerate(
+                                zip(repeated_examples, completions, strict=True)
+                            )
                         ]
                         write_rows(run_dir / f"rollouts_{step}.jsonl", rows)
                         log_table["train/rollouts"] = wandb.Table(
                             columns=list(ROLLOUT_COLUMNS), data=[[row[key] for key in ROLLOUT_COLUMNS] for row in rows]
                         )
                     extra_parts = []
+                    if args.guide_all_wrong:
+                        extra_parts.append(f"guided={len(injected)}/{questions_per_step}")
                     if math.isfinite(float(metrics["clip_fraction_active"])):
                         extra_parts.append(
                             f"clip_active={metrics['clip_fraction_active']:.4f} "

@@ -331,3 +331,11 @@
 - `Note/homework5.md`：§6 `grpo_experiments_off_policy`（3 个 seed，含 naive seed 1 补跑）和 §7 `try_your_own`（pass@2 留一优势对 `Dr_GRPO`，3 对）。原来的"待完成"一节已删掉。
 - 图：`Note/figures/grpo_offpolicy_{final,curves,clip}.png`、`grpo_pass2.png`，脚本 `scripts/plot_offpolicy.py`。
 - W&B：`outputs/offpolicy/wandb/` 里 `20261217_015703`、`_015926` 是冒烟测试，`_043539` 是会话丢失时没跑完的 gspo-seed0，同步时跳过；其余 13 个和 `outputs/section7/wandb/` 的 6 个都要同步（用户自己运行）。
+
+### 2026-12-21 额外实验：示范答案帮 GRPO 走出冷启动（代码已完成，seed 1 正在跑）
+- 两个实验：A = 用 GSM8K 自带解答做少量 SFT 热启动再 GRPO；B = 引导式 GRPO（全错的组注入一条示范答案）。实现要点在 `Note/coldstart_plan.md`。
+- 用户决定：**代码由用户写，Claude review**；先只写代码，等充值或有 GPU 再跑（Colab 余额 7.58）。先各跑 seed 1。
+- 代码（用户写、Claude review 过）：`cs336_alignment/sft_data.py`、`scripts/sft.py`、`scripts/grpo.py` 的 `--guide-all-wrong`；测试 `tests/test_sft.py`、`tests/test_guided.py`。引导式运行的 `reward_*`、`train/pass@k`、`zero_std_group_fraction` 等用注入前的奖励，注入后的另记 `guide/zero_std_group_fraction_after`。
+- 在 AutoDL A800 上跑（`ssh a800new`，端口 2026-12-21 改为 13243）。脚本 `outputs/a800_misc/server_scripts/run_sftgrpo.sh`，日志 `/root/autodl-tmp/outputs/coldstart_runner.log`，结果在 `/root/autodl-tmp/outputs/coldstart/`。
+- sft-seed1 已完成：68 步，55 秒，loss 0.96 → 约 0.65。guided-seed1 16:07 开始，之后接 sftgrpo-seed1。对照是 `outputs/grpo_a800/std200-seed1`（最终 47.8%，第 60 步才到 18%）。
+- 早期结果：guided-seed1 第 10 步验证 7.2%（对照 0.1%）。
