@@ -421,6 +421,34 @@ def compute_old_log_probs(
     return old_log_probs
 
 
+def _backward_aux_sft(
+    model: torch.nn.Module,
+    batch: dict[str, torch.Tensor],
+    weight: float,
+    num_questions: int,
+    microbatch_size: int,
+) -> torch.Tensor:
+    """每条示范先平均续写 token 的 NLL，再按原始题目总数归一化。返回未加权的损失。"""
+    device = next(model.parameters()).device
+    inputs, labels, mask = batch["input_ids"], batch["labels"], batch["response_mask"].bool()
+    if inputs.ndim != 2 or inputs.shape != labels.shape or inputs.shape != mask.shape:
+        raise ValueError("SFT input_ids, labels and response_mask must have the same shape (B, T).")
+    if not 0 < len(inputs) <= num_questions or not mask.any(dim=1).all():
+        raise ValueError("Each SFT example needs a nonempty response, with at most one example per question.")
+    steps = (len(inputs) + microbatch_size - 1) // microbatch_size
+    widths = _compute_microbatch_widths(mask, steps)
+    total = torch.zeros((), device=device)
+    for ids, targets, valid, width in zip(
+        inputs.tensor_split(steps), labels.tensor_split(steps), mask.tensor_split(steps), widths, strict=True
+    ):
+        log_probs = get_response_log_probs(model, ids[:, :width].to(device), targets[:, :width].to(device))["log_probs"]
+        mean_nll = aggregate_loss_across_microbatch(-log_probs, valid[:, :width].to(device), "sequence")
+        loss = mean_nll * (len(ids) / num_questions)
+        (weight * loss).backward()
+        total += loss.detach()
+    return total
+
+
 def grpo_train_step_from_tensors(
     model: torch.nn.Module,
     optimizer: torch.optim.Optimizer,
@@ -435,6 +463,8 @@ def grpo_train_step_from_tensors(
     labels: torch.Tensor,
     response_mask: torch.Tensor,
     advantages: torch.Tensor | None = None,
+    sft_batch: dict[str, torch.Tensor] | None = None,
+    sft_weight: float = 0.0,
     baseline: Literal["mean", "none"] = "mean",
     advantage_eps: float = 1e-6,
     advantage_normalizer: Literal["std", "none", "mean"] = "std",
@@ -444,7 +474,7 @@ def grpo_train_step_from_tensors(
     loss_normalization: Literal["sequence", "constant"] = "sequence",
     normalization_constant: int | None = None,
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor | float]]:
-    """Run one GRPO update (on-policy or off-policy), pruning zero-advantage sequences from backward."""
+    """Accumulate GRPO and optional auxiliary SFT gradients before a single clip and update."""
     if importance_reweighting_method not in ("none", "noclip", "grpo", "gspo"):
         raise ValueError(f"Unsupported importance_reweighting_method: {importance_reweighting_method!r}.")
     if loss_normalization not in ("sequence", "constant"):
@@ -596,6 +626,15 @@ def grpo_train_step_from_tensors(
                 entropy_sum = entropy_sum + scores["token_entropy"].masked_fill(~batch_mask, 0.0).sum()
                 response_token_count = response_token_count + batch_mask.sum()
 
+        grpo_loss = batch_loss
+        sft_loss = torch.zeros((), device=device)
+        if sft_batch is not None and sft_weight > 0:
+            if group_size is None or group_size <= 0 or batch_size % group_size:
+                raise ValueError("Auxiliary SFT requires a positive group_size dividing the batch size.")
+            sft_loss = _backward_aux_sft(model, sft_batch, sft_weight, batch_size // group_size, max_microbatch_size)
+            batch_loss = grpo_loss + sft_weight * sft_loss
+            did_backward = True
+
         if did_backward:
             if max_grad_norm is None:
                 grads = [grad for param in model.parameters() if (grad := param.grad) is not None]
@@ -608,7 +647,7 @@ def grpo_train_step_from_tensors(
 
     # 熵覆盖整批全部回答词元；没有统计到回答词元时，熵的均值为 NaN（0 / 0）。
     token_entropy = entropy_sum / response_token_count
-    if importance_reweighting_method in ("grpo", "gspo") and did_backward:
+    if importance_reweighting_method in ("grpo", "gspo") and active_steps > 0:
         clip_fraction = (clipped_token_count / response_token_count).item()
         clip_fraction_active = (clipped_token_count / active_response_token_count).item()
     else:
@@ -630,4 +669,7 @@ def grpo_train_step_from_tensors(
     }
     if raw_rewards is not None:
         metadata["raw_rewards"] = raw_rewards
+    if sft_batch is not None:
+        metadata["grpo/loss"] = grpo_loss.item()
+        metadata["sft/loss"] = sft_loss.item()
     return batch_loss, metadata

@@ -70,8 +70,15 @@ def make_parser(*, require_run_name: bool = False) -> argparse.ArgumentParser:
     parser.add_argument("--eval-every", type=int, default=10)
     parser.add_argument("--eval-n", type=int, default=1,
                         help="Samples per validation question; n > 1 also logs unbiased pass@k for k = 1, 2, 4, ... <= n")
-    parser.add_argument("--guide-all-wrong", action="store_true",
-                        help="组内回答全错时，把最后一条换成 GSM8K 示范答案")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--guide-all-wrong", action="store_true",
+                       help="组内回答全错时，把最后一条换成 GSM8K 示范答案")
+    modes.add_argument("--sft-all-wrong", action="store_true",
+                       help="保留原始 rollout，对全错组的示范答案单独计算辅助 SFT 损失")
+    parser.add_argument("--sft-weight", type=float, default=0.31, help="辅助 SFT 初始权重")
+    parser.add_argument("--sft-schedule", choices=("linear", "constant", "cutoff"), default="linear",
+                        help="辅助 SFT 权重策略：线性退火、全程恒定或到指定步停止")
+    parser.add_argument("--sft-steps", type=int, default=60, help="linear/cutoff 的结束步（不含）")
     parser.add_argument("--guide-until-step", type=int,
                         help="只在 rollout_step < 这个值时注入示范答案，之后变回普通 GRPO（默认整个训练都注入）")
     parser.add_argument("--checkpoint-every", type=int, help="Checkpoint interval (defaults to --eval-every)")
@@ -275,6 +282,40 @@ def guide_active(guide_all_wrong: bool, guide_until_step: int | None, step: int)
     return guide_all_wrong and (guide_until_step is None or step < guide_until_step)
 
 
+def sft_weight_at_step(args: argparse.Namespace, step: int) -> float:
+    """按绝对 rollout 步数退火，断点恢复后不重置。"""
+    if not args.sft_all_wrong:
+        return 0.0
+    if args.sft_schedule == "constant":
+        return args.sft_weight
+    if step >= args.sft_steps:
+        return 0.0
+    if args.sft_schedule == "cutoff":
+        return args.sft_weight
+    return args.sft_weight * (1 - step / args.sft_steps)
+
+
+def prepare_sft_batch(
+    pre_rewards: torch.Tensor,
+    group_size: int,
+    prompt_ids: list[list[int]],
+    repeated_examples: Sequence[tuple[str, str]],
+    guide_ids: dict[str, list[int]],
+    pad_token_id: int,
+) -> dict[str, torch.Tensor] | None:
+    """每个全错组取一次原始 prompt 和参考解答，独立打包，不替换 rollout。"""
+    from cs336_alignment.grpo import pack_prompt_and_output_ids
+
+    indices = select_guide_indices(pre_rewards.tolist(), group_size)
+    if not indices:
+        return None
+    return pack_prompt_and_output_ids(
+        [prompt_ids[i] for i in indices],
+        [guide_ids[repeated_examples[i][0]] for i in indices],
+        pad_token_id,
+    )
+
+
 def prepare_guided_rollouts(
     texts: Sequence[str],
     token_ids: Sequence[list[int]],
@@ -398,6 +439,8 @@ def run_rollout_updates(
     loss_normalization: str,
     normalization_constant: int | None,
     shuffle_seed: int,
+    sft_batch: dict[str, torch.Tensor] | None = None,
+    sft_weight: float = 0.0,
 ) -> tuple[torch.Tensor, dict[str, float | bool | int]]:
     import torch
 
@@ -415,6 +458,8 @@ def run_rollout_updates(
     )
 
     num_minibatches = rollout_batch_size // train_batch_size
+    if sft_batch is not None and num_minibatches != 1:
+        raise ValueError("辅助 SFT 和整批 GRPO 必须共用一次 optimizer.step()。")
     input_ids = batch["input_ids"]
     labels = batch["labels"]
     response_mask = batch["response_mask"]
@@ -453,6 +498,9 @@ def run_rollout_updates(
             labels=labels[mb_slice],
             response_mask=response_mask[mb_slice],
             advantages=train_advantages[mb_slice],
+            group_size=group_size,
+            sft_batch=sft_batch,
+            sft_weight=sft_weight,
             importance_reweighting_method=importance_reweighting_method,
             old_log_probs=old_log_probs[mb_slice] if old_log_probs is not None else None,
             cliprange=cliprange,
@@ -503,6 +551,9 @@ def run_rollout_updates(
         "train/num_optimizer_steps": num_optimizer_steps,
         "optimizer_step_skipped": num_optimizer_steps == 0,
     }
+    if sft_batch is not None:
+        summary["sft/loss"] = float(step_metrics_list[0]["sft/loss"])
+        summary["grpo/loss"] = float(step_metrics_list[0]["grpo/loss"])
     return raw_rewards, summary
 
 
@@ -574,6 +625,15 @@ def train(args: argparse.Namespace) -> Path:
     question_only = prompt_path.stem == "question_only"
     if args.guide_all_wrong and question_only:
         raise ValueError("--guide-all-wrong 仅支持 r1_zero 系列提示词。")
+    if args.sft_all_wrong:
+        if question_only:
+            raise ValueError("--sft-all-wrong 仅支持 r1_zero 系列提示词。")
+        if num_minibatches != 1:
+            raise ValueError("--sft-all-wrong 要求 train-batch-size 等于 rollout-batch-size。")
+        if args.baseline != "mean" or args.loss_normalization != "sequence":
+            raise ValueError("--sft-all-wrong 要求 --baseline mean 和 --loss-normalization sequence。")
+        if not math.isfinite(args.sft_weight) or args.sft_weight < 0 or args.sft_steps <= 0:
+            raise ValueError("sft-weight 必须为有限非负数，sft-steps 必须为正整数。")
     if args.guide_until_step is not None:
         if not args.guide_all_wrong:
             raise ValueError("--guide-until-step 需要同时开启 --guide-all-wrong。")
@@ -625,6 +685,10 @@ def train(args: argparse.Namespace) -> Path:
         saved_config.setdefault("eval_n", 1)
         saved_config.setdefault("guide_all_wrong", False)
         saved_config.setdefault("guide_until_step", None)
+        saved_config.setdefault("sft_all_wrong", False)
+        saved_config.setdefault("sft_weight", 0.31)
+        saved_config.setdefault("sft_schedule", "linear")
+        saved_config.setdefault("sft_steps", 60)
         if gpu_memory_utilization is None:
             gpu_memory_utilization = saved_config["vllm_gpu_memory_utilization"]
         config["vllm_gpu_memory_utilization"] = gpu_memory_utilization
@@ -659,9 +723,9 @@ def train(args: argparse.Namespace) -> Path:
     policy, tokenizer = get_model_and_tokenizer(args.model_id, "cuda:0")
     guide_texts: dict[str, str] | None = None
     guide_ids: dict[str, list[int]] | None = None
-    if args.guide_all_wrong:
+    if args.guide_all_wrong or args.sft_all_wrong:
         guide_texts, guide_ids = build_guide_tables(args.train_path, tokenizer, args.max_tokens)
-        print(f"Loaded {len(guide_ids)} reference demonstrations for --guide-all-wrong.", flush=True)
+        print(f"Loaded {len(guide_ids)} reference demonstrations.", flush=True)
     if checkpoint is not None:
         policy.load_state_dict(checkpoint.pop("model"))
         if checkpoint.get("completed"):
@@ -757,8 +821,15 @@ def train(args: argparse.Namespace) -> Path:
                         guide_texts=guide_texts,
                         guide_ids=guide_ids,
                     )
-                    # (b) 用替换后的数据打包、训练。
+                    # (b) 仅旧版引导会替换回答。辅助 SFT 的示范不进入 GRPO 分组。
                     batch = pack_prompt_and_output_ids(prompt_ids, train_ids, pad_token_id)
+                    sft_weight = sft_weight_at_step(args, step)
+                    sft_batch = None
+                    if sft_weight > 0:
+                        assert guide_ids is not None
+                        sft_batch = prepare_sft_batch(
+                            pre_rewards, args.group_size, prompt_ids, repeated_examples, guide_ids, pad_token_id
+                        )
 
                     log_rollouts = step % args.log_rollouts_every == 0
                     started = perf_counter()
@@ -780,9 +851,17 @@ def train(args: argparse.Namespace) -> Path:
                         loss_normalization=args.loss_normalization,
                         normalization_constant=normalization_constant,
                         shuffle_seed=args.seed * 100_003 + step,
+                        sft_batch=sft_batch,
+                        sft_weight=sft_weight,
                     )
                     metrics["time/training"] = perf_counter() - started
                     metrics.update(training_metrics)
+                    if args.sft_all_wrong:
+                        metrics["sft/weight"] = sft_weight
+                        metrics["sft/num_demos"] = 0 if sft_batch is None else len(sft_batch["input_ids"])
+                        metrics.setdefault("grpo/loss", metrics["loss"])
+                        metrics.setdefault("sft/loss", 0.0)
+                        metrics["sft/weighted_loss"] = sft_weight * metrics["sft/loss"]
                     if args.guide_all_wrong:
                         metrics["guide/zero_std_group_fraction_after"] = training_metrics["zero_std_group_fraction"]
                     # 用注入前的原始奖励与组指标覆盖 reward_mean、reward_max、zero_std_group_fraction 等。
@@ -819,6 +898,8 @@ def train(args: argparse.Namespace) -> Path:
                     extra_parts = []
                     if args.guide_all_wrong:
                         extra_parts.append(f"guided={len(injected)}/{questions_per_step}")
+                    if args.sft_all_wrong:
+                        extra_parts.append(f"sft={metrics['sft/num_demos']}/{questions_per_step}, λ={sft_weight:.4g}")
                     if math.isfinite(float(metrics["clip_fraction_active"])):
                         extra_parts.append(
                             f"clip_active={metrics['clip_fraction_active']:.4f} "

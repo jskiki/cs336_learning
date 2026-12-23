@@ -25,8 +25,13 @@ def build_run_commands(args: argparse.Namespace, seeds: list[int]) -> list[list[
         config.pop(key)
     if len(seeds) > 1 and config["wandb_group"] is None:
         config["wandb_group"] = run_name
-    options = [part for key, value in config.items() if value is not None
-               for part in ("--" + key.replace("_", "-"), str(value))]
+    options = []
+    for key, value in config.items():
+        if value is None or value is False:
+            continue
+        options.append("--" + key.replace("_", "-"))
+        if value is not True:  # store_true flags take no argument
+            options.append(str(value))
     commands = []
     for seed in seeds:
         name = f"{run_name}-seed{seed}" if len(seeds) > 1 else run_name

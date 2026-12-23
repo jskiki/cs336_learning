@@ -1,10 +1,11 @@
-"""实验 B（引导式 GRPO：全错组注入示范答案）单元测试。"""
+"""全错组示范注入与独立辅助 SFT 的单元测试。"""
 
 from __future__ import annotations
 
 import importlib.util
 import math
 import random
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -182,3 +183,88 @@ def test_guide_until_step_requires_guide_all_wrong():
     assert args.guide_until_step == 30 and not args.guide_all_wrong
     args = grpo.make_parser().parse_args(["--guide-all-wrong", "--guide-until-step", "30"])
     assert args.guide_all_wrong and args.guide_until_step == 30
+
+
+def test_aux_sft_schedules():
+    grpo = _load_grpo_script()
+    parser = grpo.make_parser()
+    assert grpo.sft_weight_at_step(parser.parse_args([]), 0) == 0
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--sft-all-wrong", "--guide-all-wrong"])
+    args = parser.parse_args(["--sft-all-wrong"])
+    assert [grpo.sft_weight_at_step(args, t) for t in (0, 30, 60, 100)] == pytest.approx([0.31, 0.155, 0, 0])
+    args = parser.parse_args(["--sft-all-wrong", "--sft-schedule", "cutoff", "--sft-steps", "30"])
+    assert [grpo.sft_weight_at_step(args, t) for t in (29, 30)] == [0.31, 0]
+    args = parser.parse_args(["--sft-all-wrong", "--sft-schedule", "constant", "--sft-weight", "0.2"])
+    assert grpo.sft_weight_at_step(args, 199) == 0.2
+
+
+@pytest.mark.parametrize("bits,selected,weight", [
+    ("0010001100", [0, 2, 4], 0.31),  # 三种组都有，3 条示范分两个微批次
+    ("0000000000", [0, 1, 2, 3, 4], 0.31),  # 仅 SFT 有梯度
+    ("1011100111", [], 0.31),  # 无全错组
+    ("0000000000", [0, 1, 2, 3, 4], 0.0),  # 无更新
+    ("0010001100", [0, 2, 4], 0.0),  # 回到标准 GRPO
+])
+def test_joint_update_matches_single_loss(tiny_train_model, bits, selected, weight):
+    """对照整批 loss 一次反传，独立检查掩码、归一化、裁剪、更新次数与熵。"""
+    grpo = _load_grpo_script()
+    model = tiny_train_model
+    reference = deepcopy(model)
+    prompts = [[3, i // 2 + 4] for i in range(10)]
+    examples = [(str(i // 2), "1") for i in range(10)]
+    demos = {str(i): [9] * (i + 1) + [10] for i in range(5)}
+    rollout = pack_prompt_and_output_ids(prompts, [[4, 5], [6]] * 5, 0)
+    rewards = torch.tensor([float(bit) for bit in bits])
+    aux = grpo.prepare_sft_batch(rewards, 2, prompts, examples, demos, 0)
+    if selected:
+        expected = pack_prompt_and_output_ids([prompts[i * 2] for i in selected], [demos[str(i)] for i in selected], 0)
+        assert aux is not None
+        for key in expected:
+            torch.testing.assert_close(aux[key], expected[key])
+    else:
+        assert aux is None
+
+    def score(batch):
+        logp = reference(input_ids=batch["input_ids"]).logits.log_softmax(-1)
+        mask = batch["response_mask"]
+        nll = -logp.gather(-1, batch["labels"].unsqueeze(-1)).squeeze(-1)
+        return (nll * mask).sum(1) / mask.sum(1), -(logp.exp() * logp).sum(-1)[mask].mean()
+
+    advantages, _ = compute_group_normalized_rewards(rewards, 2)
+    nll, entropy = score(rollout)
+    rl_loss = (advantages * nll).mean()
+    aux_loss = score(aux)[0].sum() / 5 if aux is not None and weight else torch.tensor(0.)
+    total = rl_loss + weight * aux_loss
+    expected_update = bool(advantages.any()) or bool(selected and weight)
+    if expected_update:
+        total.backward()
+        norm = torch.nn.utils.clip_grad_norm_(reference.parameters(), 0.1)
+        torch.optim.SGD(reference.parameters(), lr=0.2).step()
+
+    def reward_fn(response, truth):
+        correct = float(response == truth)
+        return {"reward": correct, "format_reward": 1.0, "answer_reward": correct}
+
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.2)
+    calls = []
+    optimizer.register_step_post_hook(lambda *_: calls.append(1))
+    raw, metrics = grpo.run_rollout_updates(
+        model, optimizer, rollout, list(bits), ["1"] * 10, reward_fn,
+        group_size=2, train_batch_size=10, grad_accum=5, max_grad_norm=0.1,
+        baseline="mean", advantage_normalizer="std", importance_reweighting_method="none",
+        cliprange=None, loss_normalization="sequence", normalization_constant=None,
+        shuffle_seed=0, sft_batch=aux, sft_weight=weight,
+    )
+    torch.testing.assert_close(raw, rewards)
+    assert len(calls) == metrics["train/num_optimizer_steps"] == int(expected_update)
+    assert metrics["token_entropy"] == pytest.approx(entropy.item(), abs=1e-6)
+    if expected_update:
+        assert metrics["loss"] == pytest.approx(total.item(), abs=1e-6)
+        assert metrics["grad_norm"] == pytest.approx(norm.item(), abs=1e-5)
+    if aux is not None:
+        assert metrics["grpo/loss"] == pytest.approx(rl_loss.item(), abs=1e-6)
+        assert metrics["sft/loss"] == pytest.approx(aux_loss.item(), abs=1e-6)
+    for actual, expected_param in zip(model.parameters(), reference.parameters(), strict=True):
+        torch.testing.assert_close(actual, expected_param, atol=1e-6, rtol=1e-5)
+        assert actual.grad is None
