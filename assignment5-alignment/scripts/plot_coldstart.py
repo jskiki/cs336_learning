@@ -1,4 +1,4 @@
-"""Plot the cold-start extension: SFT warm start and guided GRPO versus standard GRPO.
+"""Plot the cold-start extension: SFT warm start, demonstration injection and auxiliary SFT versus standard GRPO.
 
 Usage: uv run --no-project --with matplotlib --with numpy python scripts/plot_coldstart.py . Note/figures
 """
@@ -13,21 +13,25 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 root, out = Path(sys.argv[1]), Path(sys.argv[2])
-SEED_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"]  # seed 0..3, same as earlier figures
 TEXT, GRID = "#333333", "#e6e6e6"
-STD = [root / "outputs/grpo_modal_seed0/metrics.jsonl"] + [
-    root / f"outputs/grpo_a800/std200-seed{s}/metrics.jsonl" for s in (1, 2)]
-SFT = [root / f"outputs/coldstart/sftgrpo-seed{s}/metrics.jsonl" for s in range(3)]
-SEED1 = {  # method -> (path, color)
-    "standard GRPO": (STD[1], SEED_COLORS[0]),
-    "guided (always)": (root / "outputs/coldstart/guided-seed1/metrics.jsonl", SEED_COLORS[1]),
-    "guided (first 30 steps)": (root / "outputs/coldstart/guided30-seed1/metrics.jsonl", SEED_COLORS[2]),
-    "SFT + GRPO": (SFT[1], SEED_COLORS[3]),
-}
+COLD = root / "outputs/coldstart"
+STD, G30, C30, SFT, GUIDED, AUX = (
+    "standard GRPO", "injection, first 30 steps", "auxiliary SFT, decay to step 30",
+    "SFT, then GRPO", "injection, always", "auxiliary SFT, always")
+# One color per method in every panel. The two "always" runs are also dashed.
+COLORS = {STD: "#257de0", GUIDED: "#f47230", G30: "#00b894", SFT: "#f2a600", AUX: "#ee7fac", C30: "#6a4ce2"}
 
 
-def load(path):
-    rows = [json.loads(line) for line in open(path)]
+def run_path(method, seed):
+    if method == STD:
+        return root / ("outputs/grpo_modal_seed0" if seed == 0 else f"outputs/grpo_a800/std200-seed{seed}")
+    prefix = {G30: "guided30", C30: "auxsft-linear30", SFT: "sftgrpo", GUIDED: "guided", AUX: "auxsft-const"}[method]
+    return COLD / f"{prefix}-seed{seed}"
+
+
+def load(method, seed):
+    with open(run_path(method, seed) / "metrics.jsonl") as f:
+        rows = [json.loads(line) for line in f]
     return [r for r in rows if "reward_mean" in r], [r for r in rows if r.get("val/reward") is not None]
 
 
@@ -54,47 +58,52 @@ def style(ax, title, xlabel="rollout step"):
     ax.set_xlabel(xlabel, fontsize=8, color=TEXT)
 
 
-# Figure 1: validation accuracy. Left: standard vs SFT+GRPO per seed. Right: the four methods on seed 1.
-fig, axes = plt.subplots(1, 2, figsize=(11, 3.9))
-ax = axes[0]
-for s, (std, sft) in enumerate(zip(STD, SFT)):
-    v = series(load(std)[1], "val/reward", 100)
-    ax.plot(v[:, 0], v[:, 1], color=SEED_COLORS[s], linewidth=2, label=f"standard, seed {s}")
-    v = series(load(sft)[1], "val/reward", 100)
-    ax.plot(v[:, 0], v[:, 1], color=SEED_COLORS[s], linewidth=2, linestyle="--", label=f"SFT + GRPO, seed {s}")
-style(ax, "Validation accuracy (%): standard (solid) vs SFT + GRPO (dashed)")
-ax.set_ylim(0, 56)
-ax.legend(fontsize=7, frameon=False, ncol=2, loc="lower right")
-ax = axes[1]
-for name, (path, color) in SEED1.items():
-    v = series(load(path)[1], "val/reward", 100)
-    ax.plot(v[:, 0], v[:, 1], color=color, linewidth=2, label=name)
-ax.axvline(30, color="#999999", linewidth=1, linestyle=":")
-ax.text(32, 3, "guidance stops\n(first-30 run)", fontsize=7, color=TEXT)
-style(ax, "Validation accuracy (%), seed 1")
-ax.set_ylim(0, 56)
-ax.legend(fontsize=7.5, frameon=False, loc="lower right")
-fig.tight_layout()
+def draw(ax, method, x, y):
+    ax.plot(x, y, color=COLORS[method], linewidth=2, label=method,
+            linestyle="--" if method in (GUIDED, AUX) else "-")
+
+
+def demo_weight(row):
+    """Demonstrations used this step, weighted by lambda relative to 0.31 (injection has weight 1)."""
+    if "sft/num_demos" in row:
+        return row["sft/num_demos"] * row["sft/weight"] / 0.31
+    return row.get("guide/num_injected", 0)
+
+
+# Figure 1: validation accuracy of the four methods that have three seeds, one panel per seed.
+fig, axes = plt.subplots(1, 3, figsize=(13, 4.1), sharey=True)
+for seed, ax in enumerate(axes):
+    for method in (STD, G30, C30, SFT):
+        v = series(load(method, seed)[1], "val/reward", 100)
+        draw(ax, method, v[:, 0], v[:, 1])
+    ax.axhline(25, color="#999999", linewidth=1, linestyle=":")
+    style(ax, f"Validation accuracy (%), seed {seed}")
+    ax.set_ylim(0, 56)
+fig.legend(*axes[0].get_legend_handles_labels(), fontsize=8.5, frameon=False, ncol=4, loc="lower center")
+fig.tight_layout(rect=(0, 0.07, 1, 1))
 fig.savefig(out / "grpo_coldstart_val.png", dpi=150)
 plt.close(fig)
 
-# Figure 2: seed 1 training dynamics. Entropy, groups with no gradient (before injection), injected groups.
-fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
-for name, (path, color) in SEED1.items():
-    train = load(path)[0]
+# Figure 2: seed 1, demonstrations kept for the whole run versus removed by step 30.
+fig, axes = plt.subplots(1, 3, figsize=(13, 4.1))
+for method in (STD, GUIDED, AUX, G30, C30):
+    train, val = load(method, 1)
+    v = series(val, "val/reward", 100)
+    draw(axes[0], method, v[:, 0], v[:, 1])
     e = series(train, "token_entropy")
-    axes[0].plot(e[:, 0], smooth(e[:, 1]), color=color, linewidth=2, label=name)
-    z = series(train, "zero_std_group_fraction", 100)
-    axes[1].plot(z[:, 0], smooth(z[:, 1]), color=color, linewidth=2, label=name)
-    if "guided" in name:
-        g = series(train, "guide/num_injected")
-        axes[2].plot(g[:, 0], smooth(g[:, 1]), color=color, linewidth=2, label=name)
-style(axes[0], "Token entropy (5-step mean)")
-style(axes[1], "Groups with all-equal rewards (%), before injection")
-style(axes[2], "Injected reference answers per step (of 32 groups)")
-axes[0].legend(fontsize=7.5, frameon=False, loc="upper right")
-axes[2].legend(fontsize=7.5, frameon=False, loc="upper right")
-fig.tight_layout()
+    draw(axes[1], method, e[:, 0], smooth(e[:, 1]))
+    if method != STD:
+        draw(axes[2], method, [r["rollout_step"] for r in train], [demo_weight(r) for r in train])
+style(axes[0], "Validation accuracy (%), seed 1")
+style(axes[1], "Token entropy (5-step mean), seed 1")
+style(axes[2], "Weighted demonstrations per step, seed 1")
+axes[0].set_ylim(0, 56)
+axes[1].set_ylim(0, None)
+axes[2].set_ylim(0, 34)
+for ax in axes:
+    ax.axvline(30, color="#999999", linewidth=1, linestyle=":")
+fig.legend(*axes[0].get_legend_handles_labels(), fontsize=8.5, frameon=False, ncol=5, loc="lower center")
+fig.tight_layout(rect=(0, 0.07, 1, 1))
 fig.savefig(out / "grpo_coldstart_dynamics.png", dpi=150)
 plt.close(fig)
 print("saved", out / "grpo_coldstart_val.png", out / "grpo_coldstart_dynamics.png")
